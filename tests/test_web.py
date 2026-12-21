@@ -69,3 +69,12 @@ def test_scan_runs_in_background(cfg, db):
         time.sleep(0.05)
     time.sleep(0.1)
     assert done and "scanning" in c.get("/job/log").text
+
+
+def test_filter_form_with_empty_number_boxes(cfg, db):
+    """Browsers send empty number inputs as "", so the plain Filter button must accept them."""
+    client = TestClient(create_app(cfg, db))
+    base = "/?q=&status=active&mode=&tag=&sort=score"
+    assert client.get(base + "&max_age=&min_score=").status_code == 200
+    assert client.get(base + "&max_age=7&min_score=20.5").status_code == 200
+    assert client.get(base + "&max_age=abc&min_score=").status_code == 422

@@ -1,4 +1,4 @@
-"""Command line: `python -m jobhunter serve | scan | check`."""
+"""Command line: `python -m jobhunter serve | scan | import | check`."""
 
 from __future__ import annotations
 
@@ -33,6 +33,9 @@ def main(argv=None) -> int:
     sc = sub.add_parser("scan", help="search all sources once (for a daily scheduled task)")
     sc.add_argument("--no-ai", action="store_true", help="rules only, no AI calls")
     sc.add_argument("--only", help="run only sources whose name contains this text")
+    im = sub.add_parser("import", help="add offers from a JSON file, e.g. found by Claude Code")
+    im.add_argument("file", help="JSON list of offers with title and url, or - to read standard input")
+    im.add_argument("--no-ai", action="store_true", help="rules only, no AI calls")
     ck = sub.add_parser("check", help="re-open stored offers and mark the closed ones")
     ck.add_argument("--limit", type=int, default=60)
     sub.add_parser("sources", help="list configured sources")
@@ -57,6 +60,17 @@ def main(argv=None) -> int:
         if args.only:
             sources = [s for s in sources if args.only.lower() in s.name.lower()]
         _scanner(cfg, db, args.no_ai).scan(sources)
+    elif args.cmd == "import":
+        import json
+
+        from .sources.imported import ImportedSource
+        try:
+            raw = sys.stdin.buffer.read() if args.file == "-" else Path(args.file).read_bytes()
+            source = ImportedSource(json.loads(raw.decode("utf-8-sig")))
+        except (OSError, ValueError) as exc:
+            print(f"Cannot import {args.file}: {exc}", file=sys.stderr)
+            return 1
+        _scanner(cfg, db, args.no_ai).scan([source])
     elif args.cmd == "check":
         _scanner(cfg, db, True).check_links(args.limit)
     elif args.cmd == "sources":

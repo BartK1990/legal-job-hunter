@@ -135,3 +135,22 @@ def test_check_links_marks_closed_offers(cfg, db):
                              "https://open": "<p>Aplikuj teraz</p>"})
     assert s.check_links()["closed"] == 2
     assert db.one("SELECT expired FROM offers WHERE url = 'https://open'")["expired"] == 0
+
+
+def test_scan_without_any_api_key_falls_back_to_rules(cfg, db, monkeypatch):
+    """The real SDK client is built without a key and only complains when it is used."""
+    import anthropic
+
+    def no_credentials(**kwargs):
+        raise TypeError('"Could not resolve authentication method. Expected one of api_key, ..."')
+
+    claude = FakeClaude(lambda req: {})
+    claude.create = no_credentials
+    monkeypatch.setattr(anthropic, "Anthropic", lambda: claude)
+    monkeypatch.setattr("jobhunter.claude_code.find_claude", lambda: None)
+    log = []
+    s = scanner(cfg, db, Judge(cfg, db, log=log.append))
+    s.scan([ListSource("x", [raw("Młodszy prawnik", "https://1")])])
+    offer = db.one("SELECT * FROM offers")
+    assert offer["relevance"] is None and offer["score"] > 0
+    assert any("no Anthropic sign-in or API key" in line for line in log)

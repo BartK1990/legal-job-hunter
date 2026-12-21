@@ -123,7 +123,7 @@ class Scanner:
             v = verdicts.get(r["id"])
             if v:
                 self.apply_verdict(r, v)
-        self.log(f"AI: {len(verdicts)} judged, {self.judge.calls} call(s), about ${self.judge.cost:.4f}")
+        self.log(f"AI: {len(verdicts)} judged, {self.judge.calls} call(s), {self.judge.cost_note}")
         return len(verdicts)
 
     def apply_verdict(self, row, v: dict) -> None:

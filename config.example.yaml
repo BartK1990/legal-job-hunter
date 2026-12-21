@@ -19,6 +19,11 @@ profile: |
 
 llm:
   enabled: true
+  # How to reach the AI:
+  #   auto         the API if you have a key, otherwise Claude Code if it is installed
+  #   api          only the API (needs a key or `ant auth login`)
+  #   claude-code  only Claude Code, on the account it is signed in to (e.g. your subscription); no key
+  provider: auto
   # Claude Haiku 5.5: about $0.10 per million input tokens and $0.50 per million output tokens.
   # A typical daily scan judges 20-100 new offers, which costs well under $0.05.
   model: claude-haiku-5-5
@@ -40,7 +45,7 @@ http:
 
 rules:
   min_rule_score: 1
-  max_detail_pages_per_source: 15   # offer pages opened per listing page
+  max_detail_pages_per_source: 40   # offer pages opened per listing page
 
 # Keywords. Leave a list out (or empty) to use the built-in ones (see jobhunter/rules.py).
 # Words are matched without Polish letters and as word starts: "prawnik" also matches "prawnika".

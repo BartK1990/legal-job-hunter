@@ -25,6 +25,7 @@ DEFAULTS: dict[str, Any] = {
     "geocoding": {"nominatim": True},
     "llm": {
         "enabled": True,
+        "provider": "auto",
         "model": "claude-haiku-5-5",
         "effort": "low",
         "batch_size": 8,
@@ -36,7 +37,7 @@ DEFAULTS: dict[str, Any] = {
     "profile": "",
     "rules": {
         "min_rule_score": 1,
-        "max_detail_pages_per_source": 15,
+        "max_detail_pages_per_source": 40,
         "max_age_days": 60,
     },
     "keywords": {"roles": [], "trending": [], "junior": [], "senior": [], "exclude": []},
