@@ -154,6 +154,14 @@ class Judge:
             self.disabled_reason = f"model {self.model!r} not found: {exc}"
             self.log(f"  ! {self.disabled_reason}")
             return None
+        except TypeError as exc:
+            # The SDK only looks for credentials when a request is sent, and raises a plain
+            # TypeError if there are none: carry on with rules only.
+            if "authentication" not in str(exc):
+                raise
+            self.disabled_reason = "AI unavailable: no Anthropic sign-in or API key found"
+            self.log(f"  ! {self.disabled_reason}; offers are scored by rules only")
+            return None
         except anthropic.APIError as exc:
             self.log(f"  ! AI call failed: {exc}")
             return None

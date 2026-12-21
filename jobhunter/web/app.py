@@ -9,18 +9,24 @@ import threading
 from collections import deque
 from datetime import datetime
 from pathlib import Path
-from typing import Callable
+from typing import Annotated, Callable
 
 from fastapi import FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from pydantic import BeforeValidator
 
 from .. import freshness as fr
 from ..db import APP_STATUSES, OFFER_STATUSES, DB, from_iso, iso
 from ..sources import TYPES, build_sources, detect
 
 HERE = Path(__file__).parent
+
+# A filter box left empty arrives as "", which means "no limit" (0).
+_blank_is_zero = BeforeValidator(lambda v: 0 if v == "" else v)
+BlankInt = Annotated[int, _blank_is_zero]
+BlankFloat = Annotated[float, _blank_is_zero]
 
 
 class JobRunner:
@@ -91,7 +97,7 @@ def create_app(cfg: dict, db: DB | None = None, scanner_factory=None) -> FastAPI
 
     @app.get("/", response_class=HTMLResponse)
     def offers(request: Request, q: str = "", status: str = "active", mode: str = "", tag: str = "",
-               min_score: float = 0, max_age: int = 0, own_only: int = 0, junior: int = 0,
+               min_score: BlankFloat = 0, max_age: BlankInt = 0, own_only: int = 0, junior: int = 0,
                show_expired: int = 0, sort: str = "score"):
         where, params = ["1=1"], []
         if status == "active":
