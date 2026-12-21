@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 from typing import Iterable
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
 
 from bs4 import BeautifulSoup
 
@@ -24,6 +24,16 @@ from .jsonld import offers_from_html
 _SKIP_HREF = re.compile(r"^(mailto:|tel:|javascript:|#)", re.I)
 
 
+def clean_url(url: str) -> str:
+    """Drop the #fragment and tracking parameters, so one offer always has one address."""
+    parts = urlsplit(url.strip())
+    query = parts.query
+    if "search_reason=" in query or "utm_" in query:
+        query = urlencode([(k, v) for k, v in parse_qsl(query, keep_blank_values=True)
+                           if k != "search_reason" and not k.startswith("utm_")])
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, query, ""))
+
+
 def page_links(html: str, base_url: str) -> list[tuple[str, str]]:
     soup = BeautifulSoup(html, "html.parser")
     seen, out = set(), []
@@ -31,7 +41,7 @@ def page_links(html: str, base_url: str) -> list[tuple[str, str]]:
         href = a["href"].strip()
         if _SKIP_HREF.match(href):
             continue
-        url = urljoin(base_url, href).split("#")[0]
+        url = clean_url(urljoin(base_url, href))
         text = " ".join(a.get_text(" ").split())
         if not text:
             text = a.get("title") or a.get("aria-label") or ""

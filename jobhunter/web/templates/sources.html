@@ -44,8 +44,8 @@
 
 <section class="card">
   <h3>AI cost</h3>
-  <p>Model <code>{{ llm.model }}</code>, at most {{ llm.max_calls_per_scan }} calls per scan{% if not llm.enabled %} (<b>turned off</b>){% endif %}.
+  <p>Model <code>{{ llm.model }}</code>, provider <code>{{ llm.provider }}</code>, at most {{ llm.max_calls_per_scan }} calls per scan{% if not llm.enabled %} (<b>turned off</b>){% endif %}.
   Last 30 days: <b>${{ '%.4f' % month.cost }}</b>. All time: {{ usage.calls }} calls, {{ usage.tin }} input + {{ usage.tout }} output tokens, ${{ '%.4f' % usage.cost }}.</p>
-  <p class="sub">An estimate from the prices in your config; your Anthropic Console shows the real bill.</p>
+  <p class="sub">An estimate from the prices in your config; your Anthropic Console shows the real bill. Calls through Claude Code count as $0 here: they use the account Claude Code is signed in to.</p>
 </section>
 {% endblock %}

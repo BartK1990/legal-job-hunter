@@ -147,6 +147,7 @@ def test_scan_without_any_api_key_falls_back_to_rules(cfg, db, monkeypatch):
     claude = FakeClaude(lambda req: {})
     claude.create = no_credentials
     monkeypatch.setattr(anthropic, "Anthropic", lambda: claude)
+    monkeypatch.setattr("jobhunter.claude_code.find_claude", lambda: None)
     log = []
     s = scanner(cfg, db, Judge(cfg, db, log=log.append))
     s.scan([ListSource("x", [raw("Młodszy prawnik", "https://1")])])

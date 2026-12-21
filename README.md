@@ -40,6 +40,12 @@ Edit `config.yaml`. Above all, edit `profile` (who you are, what you want), beca
 
 ### AI access (optional, recommended)
 
+There are two ways, and you only need one. The app uses the API if you have a key, and otherwise Claude Code if it is installed (`llm.provider` in `config.yaml` forces one).
+
+**With a Claude subscription, no API key.** Install [Claude Code](https://code.claude.com/docs) and sign in once by running `claude`. The app then runs its AI step through it, with the same cheap Haiku model. This counts towards your subscription's usage limits.
+
+**With the API.**
+
 Sign in with the Anthropic CLI, or set an API key:
 
 ```bash
@@ -68,6 +74,12 @@ jobhunter serve        # opens http://127.0.0.1:8000 in your browser
 - **CVs sent**: change an application's status (sent → interview → offer / rejected), set follow-up dates (due ones are highlighted), add applications made elsewhere, and export to CSV.
 - **Sources**: paste a company's careers page to add it. Greenhouse, Lever, Recruitee, SmartRecruiters and Workable addresses are recognised and read through their open data feeds. This page also shows each source's last result and errors, and the AI cost so far.
 - **Scan now / Check if still open**: run a search, or re-open stored offers to mark the closed ones.
+
+### Let Claude Code search for you
+
+Open this folder in Claude Code and type `/find-legal-jobs`. Claude Code (on the Haiku model) searches the web for offers on law-firm and company websites and adds them to the app. No Brave key is needed. You can also say what to look for: `/find-legal-jobs remote compliance`.
+
+Anything else can feed the app the same way: `jobhunter import offers.json` takes a JSON list of offers. `title` and `url` are required; `company`, `location`, `description`, `posted_date`, `deadline` (YYYY-MM-DD), `remote` (true) and `kind` (`company` or `portal`) are optional. Imported offers go through the same rules, distance check, duplicate check and AI step.
 
 ### Daily automatic scan
 
@@ -107,7 +119,7 @@ The code is in `jobhunter/`:
 | `rules.py` | Keyword rules |
 | `geo.py` | Distance from Oława |
 | `freshness.py` | Publication dates and offer age |
-| `llm.py` | The AI step |
+| `llm.py`, `claude_code.py` | The AI step, through the API or Claude Code |
 | `pipeline.py` | Runs a scan, removes duplicates, scores offers |
 | `db.py` | SQLite storage |
 | `web/` | The web app |

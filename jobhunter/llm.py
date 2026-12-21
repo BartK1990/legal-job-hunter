@@ -1,4 +1,4 @@
-"""The cheap AI step (Claude Haiku by default).
+"""The cheap AI step (Claude Haiku by default), through the API or through Claude Code.
 
 Used only where rules can't decide:
 * judge_offers: reads offers that passed the free keyword filter, in batches, and says
@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 from typing import Callable
 
+from . import claude_code
 from .text import clip, sha
 
 JUDGE_SCHEMA = {
@@ -116,7 +117,14 @@ class Judge:
         self.cost = 0.0
         self.disabled_reason: str | None = None
         self.client = client
-        if self.client is None:
+        # auto: the API if there is a key or sign-in for it, otherwise Claude Code if installed
+        self.provider = "api" if client else llm.get("provider", "auto")
+        if self.provider not in ("auto", "api", "claude-code"):
+            raise ValueError(f"llm.provider must be auto, api or claude-code, not {self.provider!r}")
+        if self.provider == "claude-code":
+            if not claude_code.find_claude():
+                self.disabled_reason = "AI unavailable: Claude Code is not installed"
+        elif self.client is None:
             try:
                 import anthropic
                 self.client = anthropic.Anthropic()
@@ -127,6 +135,21 @@ class Judge:
     def available(self) -> bool:
         return self.disabled_reason is None and self.calls < self.max_calls
 
+    @property
+    def cost_note(self) -> str:
+        return "through Claude Code" if self.provider == "claude-code" else f"about ${self.cost:.4f}"
+
+    def _call_claude_code(self, kind: str, system: str, user: str, schema: dict):
+        try:
+            data, tin, tout = claude_code.ask(system, user, schema, self.model, self.effort)
+        except claude_code.ClaudeCodeError as exc:
+            if exc.fatal:
+                self.disabled_reason = f"Claude Code: {exc}"
+            self.log(f"  ! Claude Code: {exc}")
+            return None
+        self.db.log_usage(kind, tin, tout, 0.0)  # covered by the Claude Code account, not the API
+        return data
+
     def _call(self, kind: str, system: str, user: str, schema: dict, max_tokens: int, cache: bool = True):
         key = sha(json.dumps([self.model, kind, system, user]))
         if cache:
@@ -135,8 +158,13 @@ class Judge:
                 return cached
         if not self.available:
             return None
-        import anthropic
         self.calls += 1
+        if self.provider == "claude-code":
+            data = self._call_claude_code(kind, system, user, schema)
+            if data is not None and cache:
+                self.db.llm_cache_put(key, data)
+            return data
+        import anthropic
         try:
             resp = self.client.messages.create(
                 model=self.model,
@@ -159,6 +187,11 @@ class Judge:
             # TypeError if there are none: carry on with rules only.
             if "authentication" not in str(exc):
                 raise
+            self.calls -= 1
+            if self.provider == "auto" and claude_code.find_claude():
+                self.log("  no API key found: using Claude Code")
+                self.provider = "claude-code"
+                return self._call(kind, system, user, schema, max_tokens, cache)
             self.disabled_reason = "AI unavailable: no Anthropic sign-in or API key found"
             self.log(f"  ! {self.disabled_reason}; offers are scored by rules only")
             return None

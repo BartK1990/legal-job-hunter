@@ -75,8 +75,9 @@ TOWNS: list[tuple[str, float, float]] = [
 def _town_pattern(name: str) -> re.Pattern:
     words = fold(name).replace("-", " ").split()
     # stem each word (drop last letter) and allow up to 3 letters of Polish endings:
-    # Wrocław -> Wrocławiu, Oława -> Oławie, Opole -> Opolu, but not "opolskie".
-    stems = [re.escape(w[:-1] if len(w) > 3 else w) + r"[a-z]{0,3}" for w in words]
+    # Wrocław -> Wrocławiu, Oława -> Oławie, Opole -> Opolu, but not adjectives: "opolskie",
+    # or street names such as "Oławska 17".
+    stems = [re.escape(w[:-1] if len(w) > 3 else w) + r"(?!sk)[a-z]{0,3}" for w in words]
     return re.compile(r"(?<![a-z])" + r"[\s-]+".join(stems) + r"(?![a-z])")
 
 
