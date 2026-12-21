@@ -1,0 +1,12 @@
+{% macro fresh(posted, source) -%}
+{% set a = age(posted) %}
+<span class="badge age-{{ a.label }}" title="Posted {{ short_date(posted) }} (from {{ source or 'unknown' }})">
+{% if a.days is none %}?{% elif a.days == 0 %}today{% else %}{{ a.days }} d{% endif %}{% if source in ('first-seen', 'last-modified') %}*{% endif %}
+</span>
+{%- endmacro %}
+{% macro where(o) -%}
+{% if o.work_mode == 'remote' %}<span class="badge remote">remote</span>{% endif %}
+{% if o.work_mode == 'hybrid' %}<span class="badge hybrid">hybrid</span>{% endif %}
+{% if o.place %}{{ o.place }}{% if o.distance_km is not none %} <small>({{ '%.0f' % o.distance_km }} km)</small>{% endif %}
+{% elif o.location %}<small>{{ o.location[:60] }}</small>{% endif %}
+{%- endmacro %}

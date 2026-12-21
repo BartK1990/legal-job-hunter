@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Sources{% endblock %}
+{% block body %}
+<h1>Sources</h1>
+{% if error %}<p class="notice">Config problem: {{ error }}</p>{% endif %}
+<p class="sub">From <code>{{ config_path }}</code> (edit it and restart to change these) plus the ones you add below.</p>
+<table class="sources">
+<thead><tr><th>Source</th><th>Type</th><th>Kind</th><th>Last run</th></tr></thead>
+<tbody>
+{% for s in sources %}
+{% set r = runs.get(s.name) %}
+<tr>
+  <td>{{ s.name }}<div class="sub">{{ s.params.get('url') or s.params.get('company_id') or s.params.get('board') or (s.params.get('queries') or [])|join(' · ') or s.params.get('what') or '' }}</div></td>
+  <td>{{ s.type }}</td>
+  <td>{{ s.kind }}</td>
+  <td>{% if r %}{{ short_date(r.at) }}: found {{ r.found }}, kept {{ r.kept }}{% if r.error %}<div class="err">{{ r.error[:200] }}</div>{% endif %}{% else %}—{% endif %}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+
+<section class="card">
+  <h3>Add a company career page</h3>
+  <p class="sub">Paste the careers page of a law firm or company (Wrocław has many international offices).
+  Links to Greenhouse, Lever, Recruitee, SmartRecruiters and Workable boards are read through their open feeds; any other page is read directly.</p>
+  <form method="post" action="/sources" class="grid">
+    <input name="url" placeholder="https://firm.pl/kariera" required>
+    <input name="company" placeholder="Company name">
+    <input name="location" placeholder="Default city (if the page does not say)">
+    <select name="kind"><option value="company">company site</option><option value="portal">job portal</option></select>
+    <button class="primary">Add</button>
+  </form>
+  {% if custom %}
+  <h3>Added by you</h3>
+  <ul class="plain">
+  {% for c in custom %}
+    <li>{{ c.name }} <small>({{ c.type }}{% if not c.enabled %}, off{% endif %})</small>
+      <form method="post" action="/sources/{{ c.id }}/toggle" class="inline"><button class="link">{{ 'turn off' if c.enabled else 'turn on' }}</button></form>
+      <form method="post" action="/sources/{{ c.id }}/delete" class="inline"><button class="link">delete</button></form></li>
+  {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h3>AI cost</h3>
+  <p>Model <code>{{ llm.model }}</code>, at most {{ llm.max_calls_per_scan }} calls per scan{% if not llm.enabled %} (<b>turned off</b>){% endif %}.
+  Last 30 days: <b>${{ '%.4f' % month.cost }}</b>. All time: {{ usage.calls }} calls, {{ usage.tin }} input + {{ usage.tout }} output tokens, ${{ '%.4f' % usage.cost }}.</p>
+  <p class="sub">An estimate from the prices in your config; your Anthropic Console shows the real bill.</p>
+</section>
+{% endblock %}

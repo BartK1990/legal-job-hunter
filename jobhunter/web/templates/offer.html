@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "_macros.html" import fresh, where %}
+{% block title %}{{ o.title }}{% endblock %}
+{% block body %}
+<p><a href="/">← offers</a></p>
+<h1>{{ o.title }}</h1>
+<p class="sub">{{ o.company or '—' }} · {{ where(o) }} · posted {{ fresh(o.posted_at, o.posted_source) }} {{ short_date(o.posted_at) }}
+  {% if o.valid_through %} · apply by <b>{{ short_date(o.valid_through) }}</b>{% endif %}
+  {% if o.expired %}<span class="badge closed">closed</span>{% endif %}
+  · score {{ '%.0f' % o.score }}</p>
+<p>
+  {% if o.url %}<a class="button" href="{{ o.url }}" target="_blank" rel="noopener">Open the offer ↗</a>{% endif %}
+  {% for s in OFFER_STATUSES %}
+  <form method="post" action="/offers/{{ o.id }}/status" class="inline"><input type="hidden" name="status" value="{{ s }}">
+    <button {% if o.status == s %}class="on"{% endif %}>{{ s }}</button></form>
+  {% endfor %}
+  {% if o.hidden_reason %}<small>hidden: {{ o.hidden_reason }}</small>{% endif %}
+</p>
+
+{% if verdict %}
+<section class="card">
+  <h3>AI opinion <small>relevance {{ verdict.relevance }}/10</small></h3>
+  <p>{{ verdict.summary }}</p>
+  <p><small>{{ verdict.why }} · experience: {{ verdict.experience_required }} · beginner-friendly: {{ 'yes' if verdict.fits_beginner else 'no' }} · {{ verdict.work_mode }}{% if verdict.trend_area %} · {{ verdict.trend_area }}{% endif %}</small></p>
+</section>
+{% endif %}
+
+<div class="two">
+<section class="card">
+  <h3>I sent my CV</h3>
+  <form method="post" action="/offers/{{ o.id }}/apply" class="stack">
+    <label>Sent on <input type="date" name="sent_at" value="{{ today }}"></label>
+    <label>CV version <input name="cv_version" placeholder="e.g. CV_PL_compliance_v2"></label>
+    <label>How <input name="channel" placeholder="e-mail, portal form, LinkedIn…"></label>
+    <label>Contact <input name="contact" placeholder="recruiter name / e-mail"></label>
+    <label>Follow up on <input type="date" name="follow_up_at"></label>
+    <label>Notes <textarea name="notes" rows="2"></textarea></label>
+    <button class="primary">Save application</button>
+  </form>
+  {% for a in apps %}
+  <p class="sub">Sent {{ a.sent_at }} · {{ a.status }}{% if a.cv_version %} · {{ a.cv_version }}{% endif %} — <a href="/applications">manage</a></p>
+  {% endfor %}
+</section>
+<section class="card">
+  <h3>Your notes</h3>
+  <form method="post" action="/offers/{{ o.id }}/notes" class="stack">
+    <textarea name="notes" rows="6">{{ o.notes or '' }}</textarea>
+    <button>Save notes</button>
+  </form>
+  <h3>Seen on</h3>
+  <ul class="plain">
+  {% for s in sightings %}
+    <li><span class="badge {{ 'unique' if s.source_kind != 'portal' else '' }}">{{ s.source_kind }}</span> <a href="{{ s.url }}" target="_blank" rel="noopener">{{ s.source }}</a>
+      <small>first {{ short_date(s.first_seen) }}, last {{ short_date(s.last_seen) }}</small></li>
+  {% endfor %}
+  </ul>
+  <p><small>First found {{ short_date(o.first_seen) }} · last seen {{ short_date(o.last_seen) }}{% if o.last_checked %} · checked {{ short_date(o.last_checked) }}{% endif %} · date from: {{ o.posted_source }}</small></p>
+</section>
+</div>
+
+{% if o.description %}
+<section class="card"><h3>Offer text</h3><div class="desc">{{ o.description }}</div></section>
+{% endif %}
+{% endblock %}

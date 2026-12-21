@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Run log{% endblock %}
+{% block body %}
+<h1>{% if runner.running %}{{ runner.running|capitalize }} running…{% else %}Last run{% if runner.finished_at %} <small>finished {{ runner.finished_at }}</small>{% endif %}{% endif %}</h1>
+<pre id="log">{{ runner.lines|join('\n') or 'Nothing has run since the app started.' }}</pre>
+{% if runner.running %}
+<script>
+const box = document.getElementById('log');
+const timer = setInterval(async () => {
+  const r = await fetch('/job/log');
+  box.textContent = await r.text();
+  window.scrollTo(0, document.body.scrollHeight);
+  if (!document.hidden) { const s = await fetch('/job'); if (!(await s.text()).includes('running…')) { clearInterval(timer); location.reload(); } }
+}, 2000);
+</script>
+{% else %}<p><a href="/">See the offers →</a></p>{% endif %}
+{% endblock %}

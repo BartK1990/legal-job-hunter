@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Legal Job Hunter{% endblock %}</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">⚖ Legal Job Hunter</a>
+  <nav>
+    <a href="/">Offers</a>
+    <a href="/applications">CVs sent</a>
+    <a href="/sources">Sources</a>
+    <a href="/job">Last run</a>
+  </nav>
+  <div class="actions">
+    <form method="post" action="/scan"><button class="primary" title="Search all sources now">Scan now</button></form>
+    <form method="post" action="/check"><button title="Re-open saved offers and mark the closed ones">Check if still open</button></form>
+  </div>
+</header>
+<main>
+{% block body %}{% endblock %}
+</main>
+</body>
+</html>

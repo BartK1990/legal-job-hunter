@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "_macros.html" import fresh, where %}
+{% block body %}
+{% if runner.running %}<p class="notice">A {{ runner.running }} is running… <a href="/job">see progress</a></p>{% endif %}
+<form class="filters" method="get">
+  <input name="q" value="{{ f.q }}" placeholder="Search title, company, text">
+  <select name="status">
+    {% for v, label in [('active','New + saved'), ('new','New'), ('saved','Saved'), ('applied','Applied'), ('hidden','Hidden'), ('','All')] %}
+    <option value="{{ v }}" {% if f.status == v %}selected{% endif %}>{{ label }}{% if counts.get(v) %} ({{ counts[v] }}){% endif %}</option>
+    {% endfor %}
+  </select>
+  <select name="mode">
+    <option value="">Remote + area</option>
+    <option value="remote" {% if f.mode == 'remote' %}selected{% endif %}>Remote only</option>
+    <option value="local" {% if f.mode == 'local' %}selected{% endif %}>On site / hybrid only</option>
+  </select>
+  <select name="tag">
+    <option value="">Any field</option>
+    {% for t in all_tags %}<option {% if f.tag == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+  </select>
+  <input name="max_age" type="number" min="1" value="{{ f.max_age }}" placeholder="Max age (days)" class="num">
+  <input name="min_score" type="number" value="{{ f.min_score }}" placeholder="Min score" class="num">
+  <label><input type="checkbox" name="junior" value="1" {% if f.junior %}checked{% endif %}> junior-friendly</label>
+  <label><input type="checkbox" name="own_only" value="1" {% if f.own_only %}checked{% endif %}> only on company sites</label>
+  <label><input type="checkbox" name="show_expired" value="1" {% if f.show_expired %}checked{% endif %}> include closed</label>
+  <select name="sort">
+    {% for v, label in [('score','Best match'), ('fresh','Newest posted'), ('new','Newest found'), ('distance','Nearest')] %}
+    <option value="{{ v }}" {% if f.sort == v %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <button>Filter</button>
+</form>
+
+{% if not rows %}
+<p class="empty">No offers yet. Click <b>Scan now</b>, or check your <a href="/sources">sources</a>.</p>
+{% else %}
+<table class="offers">
+<thead><tr><th>Score</th><th>Offer</th><th>Where</th><th>Age</th><th>Seen on</th><th></th></tr></thead>
+<tbody>
+{% for o in rows %}
+<tr class="{% if o.expired %}expired{% endif %} st-{{ o.status }}">
+  <td class="score">{{ '%.0f' % o.score }}{% if o.relevance is not none %}<small title="AI relevance 0-10">AI {{ o.relevance }}</small>{% endif %}</td>
+  <td>
+    <a href="/offers/{{ o.id }}" class="title">{{ o.title }}</a>
+    <div class="sub">{{ o.company or '—' }}
+      {% if o.level == 'junior' %}<span class="badge junior">junior</span>{% elif o.level in ('senior','mid') %}<span class="badge senior">{{ o.level }}</span>{% endif %}
+      {% for t in json.loads(o.tags or '[]') %}<span class="badge tag">{{ t }}</span>{% endfor %}
+      {% if o.expired %}<span class="badge closed">closed</span>{% endif %}
+    </div>
+    {% if o.summary %}<div class="summary">{{ o.summary }}</div>{% endif %}
+  </td>
+  <td>{{ where(o) }}</td>
+  <td>{{ fresh(o.posted_at, o.posted_source) }}</td>
+  <td>{% if o.own_site_only %}<span class="badge unique" title="Not seen on any job portal">company site only</span>{% else %}{{ o.n_sources }} source{{ 's' if o.n_sources != 1 }}{% endif %}</td>
+  <td class="row-actions">
+    {% if o.url %}<a href="{{ o.url }}" target="_blank" rel="noopener">open ↗</a>{% endif %}
+    {% if o.status != 'saved' %}<form method="post" action="/offers/{{ o.id }}/status"><input type="hidden" name="status" value="saved"><button>save</button></form>{% endif %}
+    {% if o.status != 'hidden' %}<form method="post" action="/offers/{{ o.id }}/status"><input type="hidden" name="status" value="hidden"><button>hide</button></form>
+    {% else %}<form method="post" action="/offers/{{ o.id }}/status"><input type="hidden" name="status" value="new"><button title="{{ o.hidden_reason or '' }}">unhide</button></form>{% endif %}
+  </td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+<p class="hint">Age: days since the offer was posted. <b>*</b> means no date was published, so it counts from when this app first saw it. Colors: green ≤3 days, blue ≤14, amber ≤30, grey older.</p>
+{% endif %}
+
+<details class="manual">
+  <summary>Add an offer by hand (found it elsewhere)</summary>
+  <form method="post" action="/offers/manual" class="grid">
+    <input name="title" placeholder="Job title" required>
+    <input name="company" placeholder="Company">
+    <input name="location" placeholder="City or remote">
+    <input name="url" placeholder="Link">
+    <button>Add</button>
+  </form>
+</details>
+{% endblock %}

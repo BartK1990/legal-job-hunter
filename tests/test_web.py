@@ -1,0 +1,71 @@
+from fastapi.testclient import TestClient
+
+from jobhunter.web.app import create_app
+
+
+def make_client(cfg, db):
+    return TestClient(create_app(cfg, db))
+
+
+def seed(db):
+    return db.insert_offer({"fingerprint": "f1", "title": "Młodszy prawnik", "company": "Nowak", "url": "https://x/1",
+                            "location": "Wrocław", "place": "Wrocław", "distance_km": 25.3,
+                            "first_seen": "2026-12-20T10:00:00+00:00", "last_seen": "2026-12-20T10:00:00+00:00",
+                            "posted_at": "2026-12-19T10:00:00+00:00", "posted_source": "source",
+                            "score": 50, "tags": '["privacy / GDPR"]'})
+
+
+def test_offer_list_detail_and_status(cfg, db):
+    oid = seed(db)
+    c = make_client(cfg, db)
+    r = c.get("/")
+    assert r.status_code == 200 and "Młodszy prawnik" in r.text and "25 km" in r.text
+    assert c.get(f"/offers/{oid}").status_code == 200
+    c.post(f"/offers/{oid}/status", data={"status": "hidden"})
+    assert "Młodszy prawnik" not in c.get("/").text
+    assert "Młodszy prawnik" in c.get("/?status=hidden").text
+    assert c.get("/?q=prawnik&tag=privacy&max_age=30&sort=fresh&junior=1&own_only=1&mode=remote").status_code == 200
+
+
+def test_cv_tracking_flow(cfg, db):
+    oid = seed(db)
+    c = make_client(cfg, db)
+    r = c.post(f"/offers/{oid}/apply", data={"sent_at": "2026-12-21", "cv_version": "CV_PL_v2",
+                                             "follow_up_at": "2026-12-01"})
+    assert r.status_code == 200 and "CV_PL_v2" in r.text and "follow up!" in r.text
+    assert db.offer(oid)["status"] == "applied"
+    app_id = db.one("SELECT id FROM applications")["id"]
+    c.post(f"/applications/{app_id}", data={"status": "interview", "notes": "call Monday"})
+    assert db.one("SELECT status FROM applications")["status"] == "interview"
+    c.post("/applications", data={"title": "Asystent prawny", "company": "Kowalski", "status": "sent"})
+    csv = c.get("/applications.csv").text
+    assert "Asystent prawny" in csv and "CV_PL_v2" in csv
+
+
+def test_sources_page_and_adding_a_career_page(cfg, db):
+    c = make_client(cfg, db)
+    c.post("/sources", data={"url": "https://boards.greenhouse.io/acme", "company": "Acme"})
+    page = c.get("/sources")
+    assert page.status_code == 200 and "Acme" in page.text and "greenhouse" in page.text
+
+
+def test_scan_runs_in_background(cfg, db):
+    import time
+    done = []
+
+    class FakeScanner:
+        def __init__(self, log):
+            self.log = log
+
+        def scan(self):
+            self.log("scanning")
+            done.append(True)
+
+    c = TestClient(create_app(cfg, db, scanner_factory=FakeScanner))
+    assert c.post("/scan").status_code == 200
+    for _ in range(50):
+        if done:
+            break
+        time.sleep(0.05)
+    time.sleep(0.1)
+    assert done and "scanning" in c.get("/job/log").text

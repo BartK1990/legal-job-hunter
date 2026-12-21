@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}CVs sent{% endblock %}
+{% block body %}
+<h1>CVs sent</h1>
+<p class="filters">
+  <a href="/applications" {% if not status %}class="on"{% endif %}>all</a>
+  {% for s in APP_STATUSES %}<a href="/applications?status={{ s|urlencode }}" {% if status == s %}class="on"{% endif %}>{{ s }}{% if counts.get(s) %} ({{ counts[s] }}){% endif %}</a>{% endfor %}
+  · <a href="/applications.csv">export CSV</a>
+</p>
+{% if rows %}
+<table class="apps">
+<thead><tr><th>Sent</th><th>Job</th><th>CV</th><th>Status / follow-up / notes</th><th></th></tr></thead>
+<tbody>
+{% for a in rows %}
+{% set due = a.follow_up_at and a.follow_up_at <= today and a.status in ('sent', 'no answer') %}
+<tr class="{{ 'due' if due }}">
+  <td>{{ a.sent_at or '—' }}</td>
+  <td>{% if a.offer_id %}<a href="/offers/{{ a.offer_id }}">{{ a.title }}</a>{% else %}{{ a.title }}{% endif %}
+    <div class="sub">{{ a.company }}{% if a.url %} · <a href="{{ a.url }}" target="_blank" rel="noopener">link ↗</a>{% endif %}{% if a.channel %} · {{ a.channel }}{% endif %}{% if a.contact %} · {{ a.contact }}{% endif %}</div></td>
+  <td>{{ a.cv_version }}</td>
+  <td>
+    <form method="post" action="/applications/{{ a.id }}" class="row">
+      <input type="hidden" name="sent_at" value="{{ a.sent_at or '' }}">
+      <input type="hidden" name="cv_version" value="{{ a.cv_version or '' }}">
+      <select name="status">{% for s in APP_STATUSES %}<option {% if a.status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+      <input type="date" name="follow_up_at" value="{{ a.follow_up_at or '' }}" title="follow up on">
+      <input name="notes" value="{{ a.notes or '' }}" placeholder="notes">
+      <button>save</button>
+      {% if due %}<span class="badge closed">follow up!</span>{% endif %}
+    </form>
+  </td>
+  <td><form method="post" action="/applications/{{ a.id }}/delete" onsubmit="return confirm('Delete this entry?')"><button class="link">delete</button></form></td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+{% else %}<p class="empty">Nothing yet. Open an offer and use <b>I sent my CV</b>, or add one below.</p>{% endif %}
+
+<section class="card">
+  <h3>Add an application by hand</h3>
+  <form method="post" action="/applications" class="grid">
+    <input name="title" placeholder="Job title" required>
+    <input name="company" placeholder="Company">
+    <input name="url" placeholder="Link">
+    <input type="date" name="sent_at" value="{{ today }}">
+    <input name="cv_version" placeholder="CV version">
+    <input name="channel" placeholder="How sent">
+    <input name="contact" placeholder="Contact">
+    <input type="date" name="follow_up_at" title="follow up on">
+    <select name="status">{% for s in APP_STATUSES %}<option {% if s == 'sent' %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+    <input name="notes" placeholder="Notes">
+    <button class="primary">Add</button>
+  </form>
+</section>
+{% endblock %}

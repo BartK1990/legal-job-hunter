@@ -1,0 +1,135 @@
+# Legal Job Hunter settings.
+# Copy this file to config.yaml and edit your copy (config.yaml is not committed to git).
+
+home:
+  name: "Oława 55-200"
+  lat: 50.9459
+  lon: 17.2926
+radius_km: 100          # offers further than this are dropped (unless fully remote)
+accept_remote: true     # keep fully remote offers wherever the company is
+
+# Who you are. The AI reads this when it scores offers, so write it like you would to a recruiter.
+profile: |
+  Law graduate (magister prawa) in Poland with little or no professional legal experience.
+  Lives in Oława; can work in Wrocław or up to ~100 km from Oława, or fully remote.
+  Looking for: junior lawyer / in-house roles, trainee (aplikant) and legal assistant / paralegal
+  roles, and growing legal fields that hire beginners: data protection (RODO/GDPR), compliance and
+  AML/KYC, contract management, legal operations, legal tech and AI (AI Act, AI governance,
+  legal AI training), ESG. Speaks Polish and English.
+
+llm:
+  enabled: true
+  # Claude Haiku 5.5: about $0.10 per million input tokens and $0.50 per million output tokens.
+  # A typical daily scan judges 20-100 new offers, which costs well under $0.05.
+  model: claude-haiku-5-5
+  effort: low
+  batch_size: 8               # offers per AI request
+  max_calls_per_scan: 40      # hard cap per scan
+  max_description_chars: 2500 # how much offer text the AI reads
+  price_input_per_mtok: 0.10  # only used for the cost estimate on the Sources page
+  price_output_per_mtok: 0.50
+
+geocoding:
+  nominatim: true   # look up unknown towns on OpenStreetMap (free, cached)
+
+http:
+  user_agent: "Mozilla/5.0 (compatible; legal-job-hunter/0.1)"
+  timeout_s: 20
+  delay_s: 1.0          # pause between two requests to the same site
+  respect_robots: true  # skip pages a site's robots.txt asks bots not to read
+
+rules:
+  min_rule_score: 1
+  max_detail_pages_per_source: 15   # offer pages opened per listing page
+
+# Keywords. Leave a list out (or empty) to use the built-in ones (see jobhunter/rules.py).
+# Words are matched without Polish letters and as word starts: "prawnik" also matches "prawnika".
+keywords:
+  roles: []
+  junior: []
+  senior: []
+  exclude: []
+  # trending: {"privacy / GDPR": ["rodo", "gdpr"], ...}
+
+# Where to look. Types:
+#   page            any web page: a careers page, a law firm site, or a job portal's search results
+#                   (url, optional: company, location, link_pattern, max_details, single, assume_legal)
+#   rss             an RSS/Atom feed (url)
+#   adzuna          Adzuna job search API; needs ADZUNA_APP_ID and ADZUNA_APP_KEY (free at developer.adzuna.com)
+#   web_search      Brave Search API, finds offers on companies' own sites; needs BRAVE_API_KEY
+#   greenhouse      board: <id from boards.greenhouse.io/<id>>
+#   lever           company_id: <id from jobs.lever.co/<id>>  (eu: true for jobs.eu.lever.co)
+#   recruitee       company_id: <id from <id>.recruitee.com>
+#   smartrecruiters company_id: <id from jobs.smartrecruiters.com/<id>>
+#   workable        company_id: <id from apply.workable.com/<id>>
+# kind: portal (job board) or company (the employer's own site). An offer seen only on
+# company sites is marked "company site only".
+# Tip: build a search on a job portal in your browser, then paste its address as a `page` source.
+# You can also add company career pages in the app (Sources page) without editing this file.
+sources:
+  - name: "pracuj.pl: prawnik, 100 km from Oława"
+    type: page
+    kind: portal
+    url: "https://www.pracuj.pl/praca/prawnik;kw/olawa;wp?rd=100"
+    link_pattern: ",oferta,"
+  - name: "pracuj.pl: aplikant, 100 km from Oława"
+    type: page
+    kind: portal
+    url: "https://www.pracuj.pl/praca/aplikant;kw/olawa;wp?rd=100"
+    link_pattern: ",oferta,"
+  - name: "pracuj.pl: compliance, 100 km from Oława"
+    type: page
+    kind: portal
+    url: "https://www.pracuj.pl/praca/compliance;kw/olawa;wp?rd=100"
+    link_pattern: ",oferta,"
+  - name: "OLX: prawnik, Wrocław"
+    type: page
+    kind: portal
+    url: "https://www.olx.pl/praca/wroclaw/q-prawnik/"
+    link_pattern: "/oferta/praca/"
+  - name: "OLX: asystent prawny, Wrocław"
+    type: page
+    kind: portal
+    url: "https://www.olx.pl/praca/wroclaw/q-asystent-prawny/"
+    link_pattern: "/oferta/praca/"
+
+  - name: "Adzuna: legal jobs within 100 km of Wrocław"
+    type: adzuna
+    what_or: "prawnik aplikant prawny prawna legal compliance paralegal radca adwokat RODO AML"
+    where: "Wrocław"
+    distance_km: 100
+    max_days_old: 30
+  - name: "Adzuna: remote legal jobs in Poland"
+    type: adzuna
+    what_or: "prawnik legal compliance paralegal"
+    max_days_old: 30
+    # keeps only offers the rules or the AI see as fully remote; others are dropped by distance
+
+  - name: "Web search: offers on company and law firm sites"
+    type: web_search
+    freshness: pm   # past month (pd = day, pw = week, py = year)
+    results_per_query: 8
+    skip_domains: ["pracuj.pl", "olx.pl", "linkedin.com", "indeed.com", "facebook.com", "adzuna.pl"]
+    queries:
+      - "praca prawnik Wrocław kariera"
+      - "aplikant radcowski praca Wrocław kancelaria"
+      - "asystent prawny kancelaria Wrocław praca"
+      - "młodszy prawnik Wrocław rekrutacja"
+      - "junior compliance Wrocław praca"
+      - "inspektor ochrony danych praca Wrocław"
+      - "legal assistant Wrocław careers"
+      - "junior legal counsel remote Poland"
+      - "Polish lawyer remote AI legal trainer"
+      - "prawnik praca zdalna oferta"
+
+  # Company career sites on recruiting systems (examples: replace with real companies you find;
+  # the Sources page tells you when an id is wrong).
+  # - name: "Example firm (Greenhouse)"
+  #   type: greenhouse
+  #   board: examplefirm
+  #   company: "Example Firm"
+  # - name: "Example law firm careers page"
+  #   type: page
+  #   url: "https://example-law-firm.pl/kariera"
+  #   company: "Example Law Firm"
+  #   location: "Wrocław"

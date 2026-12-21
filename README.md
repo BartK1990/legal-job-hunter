@@ -1,1 +1,113 @@
 # legal-job-hunter
+
+A small app that runs on your own computer and finds **legal job offers** in **Wrocław**, within **100 km of Oława (55-200)**, or **fully remote**. It does four things:
+
+- **Searches** job portals, company and law-firm career pages, and the open web. The web search catches offers that never reach the portals.
+- **Removes duplicates and marks unique offers.** An offer posted on several sites shows up once. Offers found only on a company's own site get a *company site only* badge.
+- **Checks how fresh each offer is.** It uses the publication date, the date written in the text, or the date the app first saw the offer, and it can re-open saved offers to catch the ones that have closed.
+- **Tracks your CVs.** For each application it records when you sent it, which CV version you used, follow-up dates, interviews and rejections, and you can export everything to CSV.
+
+It looks for lawyer, in-house, trainee (*aplikant*), legal assistant and paralegal roles. It also covers growing fields that hire people with little experience: data protection (RODO/GDPR), compliance and AML/KYC, contract management, legal operations, legal tech and AI (AI Act, legal AI training), and ESG.
+
+## How it keeps AI costs low
+
+1. **Free rules first.** Keyword rules (Polish and English) and a distance check drop most offers without any AI. Known towns around Oława are resolved offline, and other places are looked up on OpenStreetMap, which is free and cached.
+2. **Cheap AI on what's left.** The remaining offers go to **Claude Haiku 5.5** (about $0.10 per million input tokens and $0.50 per million output tokens), 8 offers per request. The AI decides:
+   - whether it's a real legal job and how well it fits you (0–10);
+   - how much experience it needs;
+   - whether it's remote, hybrid or on site;
+   - which city it's in;
+   - the publication date and deadline written in the text;
+   - plus a one-line summary in Polish.
+3. **Each offer is judged once.** An unchanged offer is never judged twice, and each scan has a hard cap on AI calls.
+
+A daily scan typically costs **well under $0.05**. The *Sources* page shows the running total. The app works without AI too: offers are then ranked by rules only.
+
+## Setup
+
+You need Python 3.10 or newer.
+
+```bash
+git clone https://github.com/BartK1990/legal-job-hunter.git
+cd legal-job-hunter
+python -m venv .venv
+# Windows: .venv\Scripts\activate      macOS/Linux: source .venv/bin/activate
+pip install -e .
+cp config.example.yaml config.yaml     # Windows: copy config.example.yaml config.yaml
+```
+
+Edit `config.yaml`. Above all, edit `profile` (who you are, what you want), because the AI scores offers against it.
+
+### AI access (optional, recommended)
+
+Sign in with the Anthropic CLI, or set an API key:
+
+```bash
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+```
+
+To turn the AI off, set `llm.enabled: false` in `config.yaml`, or run scans with `--no-ai`.
+
+### More sources (optional, free keys)
+
+| Variable | What it adds | Get a key |
+|---|---|---|
+| `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | Adzuna's job search API, which collects offers from many Polish job boards | developer.adzuna.com |
+| `BRAVE_API_KEY` | Web search that finds offers on company and law-firm websites | brave.com/search/api |
+
+Sources without a key are skipped, and the log says so.
+
+## Use
+
+```bash
+jobhunter serve        # opens http://127.0.0.1:8000 in your browser
+```
+
+- **Offers**: the best matches come first. You can filter by remote or local, field, maximum age, *junior-friendly* and *only on company sites*. Use **save** and **hide** to sort them.
+- **Offer page**: shows the AI's opinion, every site where the offer was seen, and your notes. Click **I sent my CV** to log an application.
+- **CVs sent**: change an application's status (sent → interview → offer / rejected), set follow-up dates (due ones are highlighted), add applications made elsewhere, and export to CSV.
+- **Sources**: paste a company's careers page to add it. Greenhouse, Lever, Recruitee, SmartRecruiters and Workable addresses are recognised and read through their open data feeds. This page also shows each source's last result and errors, and the AI cost so far.
+- **Scan now / Check if still open**: run a search, or re-open stored offers to mark the closed ones.
+
+### Daily automatic scan
+
+Run `jobhunter scan` once a day. To do that automatically:
+
+- **Windows**: in Task Scheduler, create a task that runs `C:\path\to\legal-job-hunter\.venv\Scripts\jobhunter.exe scan`, with *Start in* set to the project folder.
+- **macOS/Linux** (cron): `0 7 * * * cd /path/to/legal-job-hunter && .venv/bin/jobhunter scan >> data/scan.log 2>&1`
+
+Other commands are `jobhunter check` (marks closed offers), `jobhunter sources` (lists sources) and `jobhunter scan --only pracuj` (runs one source).
+
+## Adding the employers that matter
+
+Unique offers come from employers' own sites, so the best thing you can do is add the career pages of Wrocław law firms and the international companies with legal, compliance or data-protection teams in Wrocław. Paste each careers page on the *Sources* page.
+
+The web search source (Brave) also finds such pages for you. Keep the ones that turn up good offers as permanent sources.
+
+A job portal's search results page also works as a source: set up the search on the site in your browser, then paste its address. In `config.yaml`, `link_pattern` tells the app which links on that page are offers (for example `",oferta,"` on pracuj.pl).
+
+## Notes and limits
+
+- The app follows each site's `robots.txt` and waits between requests to the same site. Some portals block automated readers (LinkedIn, Indeed); the app doesn't try to get around that. Add those offers by hand with *Add an offer by hand*.
+- Sites change their layout. If a source stops finding offers, the *Sources* page shows its last result and error.
+- Your data stays on your computer, in `data/jobs.sqlite3`. Back up that file to keep your application history.
+
+## Development
+
+```bash
+pip install -e ".[dev]"
+pytest
+```
+
+The code is in `jobhunter/`:
+
+| Module | What it does |
+|---|---|
+| `sources/` | Reads the sites (portals, careers pages, recruiting-system feeds, RSS, Adzuna, Brave) |
+| `rules.py` | Keyword rules |
+| `geo.py` | Distance from Oława |
+| `freshness.py` | Publication dates and offer age |
+| `llm.py` | The AI step |
+| `pipeline.py` | Runs a scan, removes duplicates, scores offers |
+| `db.py` | SQLite storage |
+| `web/` | The web app |
