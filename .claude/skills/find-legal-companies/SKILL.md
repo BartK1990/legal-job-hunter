@@ -14,5 +14,5 @@ Find employers' career pages and suggest them to the app. Extra focus from the u
 4. Write them to `data/companies.json` as a JSON list:
    `[{"company": "...", "url": "https://firm.pl/kariera", "location": "Wrocław", "reason": "one short sentence: why it fits"}]`
    `url` is the careers page, or the home page if you could not find one; never guess an address. Give `location` only if all the employer's jobs are in that one city.
-5. Run `jobhunter import-companies data/companies.json` (in the virtual environment: `.venv/bin/jobhunter`, on Windows `.venv\Scripts\jobhunter`).
+5. Run `jobhunter import-companies data/companies.json` (in the virtual environment: `.venv/bin/jobhunter`, on Windows `.venv\Scripts\jobhunter`). If the app runs in Docker (`docker compose ps` lists it as running), run `docker compose exec -T app jobhunter import-companies data/companies.json` instead.
 6. Tell the user how many suggestions were new, list them, and say that they are scanned only after pressing **Add** on the *Sources* page.

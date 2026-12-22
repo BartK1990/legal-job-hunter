@@ -19,16 +19,31 @@ from pydantic import BeforeValidator
 
 from .. import discover as disc
 from .. import freshness as fr
+from .. import pipeline, rules
+from ..config import ROOT
 from ..db import APP_STATUSES, OFFER_STATUSES, DB, from_iso, iso
+from ..llm import EXTRACT_SYSTEM, judge_system
 from ..sources import TYPES, build_sources, detect
 from ..sources.feeds import brave_key
 
 HERE = Path(__file__).parent
+SEARCH_SKILL = ROOT / ".claude" / "skills" / "find-legal-jobs" / "SKILL.md"
 
 # A filter box left empty arrives as "", which means "no limit" (0).
 _blank_is_zero = BeforeValidator(lambda v: 0 if v == "" else v)
 BlankInt = Annotated[int, _blank_is_zero]
 BlankFloat = Annotated[float, _blank_is_zero]
+
+
+def search_instructions() -> str:
+    """What /find-legal-jobs tells Claude Code to do, without the file's settings header."""
+    try:
+        text = SEARCH_SKILL.read_text(encoding="utf-8")
+    except OSError:  # installed without the project folder
+        return ""
+    if text.startswith("---"):
+        text = text.split("---", 2)[-1]
+    return text.strip()
 
 
 class JobRunner:
@@ -143,7 +158,7 @@ def create_app(cfg: dict, db: DB | None = None, scanner_factory=None,
         all_tags = sorted({t for r in db.q("SELECT tags FROM offers") for t in json.loads(r["tags"] or "[]")})
         counts = {r["status"]: r["n"] for r in db.q("SELECT status, COUNT(*) AS n FROM offers GROUP BY status")}
         return templates.TemplateResponse(request, "offers.html", {
-            "rows": rows, "all_tags": all_tags, "counts": counts, "runner": runner,
+            "rows": rows, "all_tags": all_tags, "counts": counts, "runner": runner, "cfg": cfg,
             "f": {"q": q, "status": status, "mode": mode, "tag": tag, "min_score": min_score or "",
                   "max_age": max_age or "", "own_only": own_only, "junior": junior,
                   "show_expired": show_expired, "sort": sort},
@@ -258,6 +273,24 @@ def create_app(cfg: dict, db: DB | None = None, scanner_factory=None,
             w.writerow([r[c] or "" for c in cols])
         return Response("\ufeff" + buf.getvalue(), media_type="text/csv",
                         headers={"Content-Disposition": "attachment; filename=applications.csv"})
+
+    # ---- rules (read only) --------------------------------------------------------------
+
+    @app.get("/rules", response_class=HTMLResponse)
+    def rules_page(request: Request):
+        # Everything shown comes from the settings and code a scan uses, so the page can't go out of date.
+        active = rules.Rules(cfg)
+        try:
+            queries = [(s.name, s.params.get("queries") or []) for s in build_sources(cfg, db)
+                       if s.type == "web_search"]
+        except ValueError:  # the Sources page explains what is wrong
+            queries = []
+        return templates.TemplateResponse(request, "rules.html", {
+            "cfg": cfg, "llm": cfg["llm"], "words": active.words, "fields": active.trending_words,
+            "weak_fields": rules.WEAK_IN_DESCRIPTION, "points": rules, "final": pipeline,
+            "judge_prompt": judge_system(cfg), "extract_prompt": EXTRACT_SYSTEM,
+            "search_prompt": search_instructions(), "queries": queries,
+        })
 
     # ---- sources ----------------------------------------------------------------------
 

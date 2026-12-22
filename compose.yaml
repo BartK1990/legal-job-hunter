@@ -1,0 +1,30 @@
+# docker compose up -d --build     then open http://localhost:8000
+# Settings are in config.yaml; keys and Docker options are in .env (see .env.example).
+name: legal-job-hunter
+
+services:
+  app:
+    build:
+      context: .
+      target: ${JOBHUNTER_IMAGE:-app}
+    init: true
+    restart: unless-stopped
+    user: "${JOBHUNTER_UID:-1000}:${JOBHUNTER_GID:-1000}"
+    ports:
+      # This computer only: the app has no login.
+      - "127.0.0.1:${JOBHUNTER_PORT:-8000}:8000"
+    volumes:
+      - ./data:/app/data
+      - type: bind
+        source: ./config.yaml   # missing? copy config.example.yaml to config.yaml
+        target: /app/config.yaml
+        read_only: true
+        bind:
+          create_host_path: false
+    environment:
+      # Passed on only if set in .env (or in your shell).
+      - ANTHROPIC_API_KEY
+      - CLAUDE_CODE_OAUTH_TOKEN
+      - ADZUNA_APP_ID
+      - ADZUNA_APP_KEY
+      - BRAVE_API_KEY

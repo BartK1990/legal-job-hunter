@@ -101,6 +101,12 @@ For each give the title as written, its URL taken from the link list (use the pa
 Return an empty list if there are none. Never invent offers."""
 
 
+def judge_system(cfg: dict) -> str:
+    """The instructions the AI gets when it judges offers, with the candidate's profile filled in."""
+    profile = cfg.get("profile") or "A law graduate with little or no experience."
+    return JUDGE_SYSTEM.format(profile=profile.strip())
+
+
 class Judge:
     def __init__(self, cfg: dict, db, client=None, log: Callable[[str], None] = print):
         llm = cfg["llm"]
@@ -111,7 +117,7 @@ class Judge:
         self.max_desc = int(llm.get("max_description_chars", 2500))
         self.price_in = float(llm.get("price_input_per_mtok", 0.10))
         self.price_out = float(llm.get("price_output_per_mtok", 0.50))
-        self.profile = cfg.get("profile") or "A law graduate with little or no experience."
+        self.system = judge_system(cfg)
         self.db, self.log = db, log
         self.calls = 0
         self.cost = 0.0
@@ -222,7 +228,7 @@ class Judge:
 
         Each offer's verdict is cached on its own, so a batch only pays for offers not seen before.
         """
-        system = JUDGE_SYSTEM.format(profile=self.profile.strip())
+        system = self.system
         out: dict[int, dict] = {}
         todo = []
         for o in offers:
