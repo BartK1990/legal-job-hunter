@@ -47,3 +47,4 @@ form.row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
 pre#log { background:#101828; color:#e4e7ec; padding:16px; border-radius:8px; white-space:pre-wrap; min-height:200px; font-size:13px; }
 ul.plain { list-style:none; padding:0; margin:0 0 10px; } ul.plain li { padding:3px 0; }
 details.manual { margin-top:20px; } details.manual summary { cursor:pointer; color:var(--accent); margin-bottom:8px; }
+#suggested { scroll-margin-top:70px; }

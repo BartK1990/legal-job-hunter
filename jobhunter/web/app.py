@@ -17,9 +17,11 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BeforeValidator
 
+from .. import discover as disc
 from .. import freshness as fr
 from ..db import APP_STATUSES, OFFER_STATUSES, DB, from_iso, iso
 from ..sources import TYPES, build_sources, detect
+from ..sources.feeds import brave_key
 
 HERE = Path(__file__).parent
 
@@ -61,7 +63,8 @@ class JobRunner:
         return True
 
 
-def create_app(cfg: dict, db: DB | None = None, scanner_factory=None) -> FastAPI:
+def create_app(cfg: dict, db: DB | None = None, scanner_factory=None,
+               discovery_factory=None) -> FastAPI:
     db_path = str(Path(cfg["_data_dir"]) / "jobs.sqlite3")
     db = db or DB(db_path)
     app = FastAPI(title="Legal Job Hunter")
@@ -78,6 +81,11 @@ def create_app(cfg: dict, db: DB | None = None, scanner_factory=None) -> FastAPI
         thread_db = DB(db.path) if db.path != ":memory:" else db
         judge = Judge(cfg, thread_db, log=log) if cfg["llm"].get("enabled", True) else None
         return Scanner(cfg, thread_db, judge=judge, log=log)
+
+    def make_discovery(log):
+        if discovery_factory:
+            return discovery_factory(log)
+        return disc.Discovery(cfg, DB(db.path) if db.path != ":memory:" else db, log=log)
 
     def age(posted: str | None) -> dict:
         days = fr.age_days(from_iso(posted))
@@ -268,8 +276,9 @@ def create_app(cfg: dict, db: DB | None = None, scanner_factory=None) -> FastAPI
         month = db.one("SELECT COALESCE(SUM(cost_usd),0) AS cost FROM llm_usage WHERE at >= ?",
                        (iso(fr.now() - fr.timedelta(days=30)),))
         return templates.TemplateResponse(request, "sources.html", {
-            "sources": srcs, "runs": runs, "custom": custom, "usage": usage, "month": month,
-            "types": sorted(TYPES), "config_path": cfg.get("_path"), "error": error, "llm": cfg["llm"],
+            "sources": srcs, "runs": runs, "suggestions": disc.pending(cfg, db),
+            "ignored": db.q("SELECT * FROM suggestions WHERE status = 'ignored' ORDER BY company"), "custom": custom, "usage": usage, "month": month,
+            "types": sorted(TYPES), "has_brave": bool(brave_key()), "config_path": cfg.get("_path"), "error": error, "llm": cfg["llm"],
         })
 
     @app.post("/sources")
@@ -300,11 +309,31 @@ def create_app(cfg: dict, db: DB | None = None, scanner_factory=None) -> FastAPI
             db.conn.execute("DELETE FROM custom_sources WHERE id = ?", (sid,))
         return RedirectResponse("/sources", status_code=303)
 
+    @app.post("/suggestions/{sid}/add")
+    def add_suggestion(sid: int, company: str = Form(""), location: str = Form("")):
+        disc.accept(db, sid, company, location)
+        return RedirectResponse("/sources#suggested", status_code=303)
+
+    @app.post("/suggestions/{sid}/{action}")
+    def decide_suggestion(sid: int, action: str):
+        change = {"ignore": ("ignored", "new"), "restore": ("new", "ignored")}.get(action)
+        if not change:
+            raise HTTPException(404)
+        with db.tx():
+            db.conn.execute("UPDATE suggestions SET status = ? WHERE id = ? AND status = ?",
+                            (change[0], sid, change[1]))
+        return RedirectResponse("/sources#suggested", status_code=303)
+
     # ---- background jobs ------------------------------------------------------------------
 
     @app.post("/scan")
     def scan():
         runner.start("scan", lambda log: make_scanner(log).scan())
+        return RedirectResponse("/job", status_code=303)
+
+    @app.post("/discover")
+    def discover():
+        runner.start("company search", lambda log: make_discovery(log).run())
         return RedirectResponse("/job", status_code=303)
 
     @app.post("/check")

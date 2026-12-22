@@ -41,6 +41,30 @@ DEFAULTS: dict[str, Any] = {
         "max_age_days": 60,
     },
     "keywords": {"roles": [], "trending": [], "junior": [], "senior": [], "exclude": []},
+    "discovery": {
+        "max_sites": 40,
+        "skip_domains": [
+            "wikipedia.org",
+            "youtube.com",
+            "facebook.com",
+            "instagram.com",
+            "panoramafirm.pl",
+            "aleo.com",
+            "oferteo.pl",
+            "pkt.pl",
+            "rejestr.io",
+        ],
+        "queries": [
+            "kancelaria prawna Wrocław kariera",
+            "kancelaria radców prawnych Wrocław dołącz do nas",
+            "kancelaria adwokacka Wrocław praca",
+            "kancelaria prawna Opole kariera",
+            "law firm Wrocław careers",
+            "compliance AML Wrocław careers",
+            "dział prawny Wrocław kariera",
+            "ochrona danych osobowych RODO firma Wrocław kariera",
+        ],
+    },
     "sources": [],
 }
 

@@ -72,12 +72,14 @@ jobhunter serve        # opens http://127.0.0.1:8000 in your browser
 - **Offers**: the best matches come first. You can filter by remote or local, field, maximum age, *junior-friendly* and *only on company sites*. Use **save** and **hide** to sort them.
 - **Offer page**: shows the AI's opinion, every site where the offer was seen, and your notes. Click **I sent my CV** to log an application.
 - **CVs sent**: change an application's status (sent → interview → offer / rejected), set follow-up dates (due ones are highlighted), add applications made elsewhere, and export to CSV.
-- **Sources**: paste a company's careers page to add it. Greenhouse, Lever, Recruitee, SmartRecruiters and Workable addresses are recognised and read through their open data feeds. This page also shows each source's last result and errors, and the AI cost so far.
+- **Sources**: paste a company's careers page to add it. Greenhouse, Lever, Recruitee, SmartRecruiters and Workable addresses are recognised and read through their open data feeds. **Find companies** looks for more career pages and lists them as suggestions, each with **Add** and **Ignore**. This page also shows each source's last result and errors, and the AI cost so far.
 - **Scan now / Check if still open**: run a search, or re-open stored offers to mark the closed ones.
 
 ### Let Claude Code search for you
 
 Open this folder in Claude Code and type `/find-legal-jobs`. Claude Code (on the Haiku model) searches the web for offers on law-firm and company websites and adds them to the app. No Brave key is needed. You can also say what to look for: `/find-legal-jobs remote compliance`.
+
+To look for employers instead of single offers, type `/find-legal-companies`. It suggests career pages of law firms and companies, which you then approve on the *Sources* page.
 
 Anything else can feed the app the same way: `jobhunter import offers.json` takes a JSON list of offers. `title` and `url` are required; `company`, `location`, `description`, `posted_date`, `deadline` (YYYY-MM-DD), `remote` (true) and `kind` (`company` or `portal`) are optional. Imported offers go through the same rules, distance check, duplicate check and AI step.
 
@@ -88,13 +90,18 @@ Run `jobhunter scan` once a day. To do that automatically:
 - **Windows**: in Task Scheduler, create a task that runs `C:\path\to\legal-job-hunter\.venv\Scripts\jobhunter.exe scan`, with *Start in* set to the project folder.
 - **macOS/Linux** (cron): `0 7 * * * cd /path/to/legal-job-hunter && .venv/bin/jobhunter scan >> data/scan.log 2>&1`
 
-Other commands are `jobhunter check` (marks closed offers), `jobhunter sources` (lists sources) and `jobhunter scan --only pracuj` (runs one source).
+Other commands are `jobhunter discover` (looks for companies to suggest), `jobhunter check` (marks closed offers), `jobhunter sources` (lists sources) and `jobhunter scan --only pracuj` (runs one source).
 
 ## Adding the employers that matter
 
 Unique offers come from employers' own sites, so the best thing you can do is add the career pages of Wrocław law firms and the international companies with legal, compliance or data-protection teams in Wrocław. Paste each careers page on the *Sources* page.
 
-The web search source (Brave) also finds such pages for you. Keep the ones that turn up good offers as permanent sources.
+The app also looks for them. **Find companies** on the *Sources* page (or `jobhunter discover`) does two things:
+
+- It finds the careers page of each employer whose own site already gave you an offer.
+- With a `BRAVE_API_KEY`, it searches the web for law firms and companies near you, using the `discovery` queries in `config.yaml`. Without a key, `/find-legal-companies` in Claude Code does this part.
+
+Found pages wait under *Suggested companies*. Only the ones you **Add** are scanned; ignored ones don't come back. A site without a careers page is checked again after 30 days. Careers pages that only appear through JavaScript can't be found this way, so add those by hand.
 
 **pracuj.pl and OLX** have their own readers. Set up a search on the site in your browser (words, town, distance, remote) and paste its address on the *Sources* page, or in `config.yaml` with `type: pracuj` or `type: olx`.
 
@@ -118,6 +125,7 @@ The code is in `jobhunter/`:
 | Module | What it does |
 |---|---|
 | `sources/` | Reads the sites (portals, careers pages, recruiting-system feeds, RSS, Adzuna, Brave) |
+| `discover.py` | Finds employers' career pages to suggest |
 | `rules.py` | Keyword rules |
 | `geo.py` | Distance from Oława |
 | `freshness.py` | Publication dates and offer age |
