@@ -84,6 +84,8 @@ class Scanner:
                 updates.update(posted_at=iso(posted), posted_source=psrc)
             if len(raw.description) > len(existing["description"] or ""):
                 updates.update(description=raw.description, content_hash=content_hash)
+            if "linkedin.com/" in (existing["url"] or "") and "linkedin.com/" not in raw.url:
+                updates["url"] = raw.url  # a page the app may open, to check if the offer is still open
             if not existing["company"] and raw.company:
                 updates["company"] = raw.company
             if existing["place"] is None and place is not None:
@@ -218,6 +220,7 @@ class Scanner:
     def check_links(self, limit: int = 60) -> dict:
         rows = self.db.q(
             "SELECT * FROM offers WHERE expired = 0 AND status != 'hidden' AND url IS NOT NULL "
+            "AND url NOT LIKE '%linkedin.com/%' "
             "ORDER BY COALESCE(last_checked, '') ASC LIMIT ?", (limit,))
         closed = 0
         for r in rows:

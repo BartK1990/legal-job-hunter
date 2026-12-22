@@ -28,3 +28,6 @@ services:
       - ADZUNA_APP_ID
       - ADZUNA_APP_KEY
       - BRAVE_API_KEY
+      - JOBS_MAIL_HOST
+      - JOBS_MAIL_USER
+      - JOBS_MAIL_PASSWORD

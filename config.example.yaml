@@ -80,6 +80,8 @@ discovery:
 #   rss             an RSS/Atom feed (url)
 #   adzuna          Adzuna job search API; needs ADZUNA_APP_ID and ADZUNA_APP_KEY (free at developer.adzuna.com)
 #   web_search      Brave Search API, finds offers on companies' own sites; needs BRAVE_API_KEY
+#   linkedin_mail   LinkedIn job alert e-mails in a separate mailbox; needs JOBS_MAIL_USER and
+#                   JOBS_MAIL_PASSWORD (see README; optional: folder, max_age_days)
 #   greenhouse      board: <id from boards.greenhouse.io/<id>>
 #   lever           company_id: <id from jobs.lever.co/<id>>  (eu: true for jobs.eu.lever.co)
 #   recruitee       company_id: <id from <id>.recruitee.com>
@@ -123,6 +125,11 @@ sources:
     what_or: "prawnik legal compliance paralegal"
     max_days_old: 30
     # keeps only offers the rules or the AI see as fully remote; others are dropped by distance
+
+  - name: "LinkedIn job alerts"
+    type: linkedin_mail
+    folder: INBOX
+    max_age_days: 14   # how old an e-mail may be
 
   - name: "Web search: offers on company and law firm sites"
     type: web_search

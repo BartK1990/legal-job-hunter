@@ -95,6 +95,24 @@ To turn the AI off, set `llm.enabled: false` in `config.yaml`, or run scans with
 
 Sources without a key are skipped, and the log says so.
 
+### LinkedIn (optional)
+
+LinkedIn doesn't let apps read its site, so this app reads the job alert e-mails LinkedIn sends you. It never opens LinkedIn or needs your LinkedIn password.
+
+1. Create a **separate mailbox** just for this. Gmail works well. It must allow IMAP with a password; Outlook.com doesn't.
+2. In that Gmail account, turn on 2-Step Verification and create an *app password* at <https://myaccount.google.com/apppasswords>.
+3. On LinkedIn, search for jobs (for example *prawnik*, Wrocław), turn on the **job alert** for that search and choose daily e-mails. Repeat for each search you want.
+4. In the mailbox where LinkedIn writes to you, add a filter that forwards mail from `jobalerts-noreply@linkedin.com` to the new mailbox. Check the sender on a real alert first.
+5. Set `JOBS_MAIL_USER` (the new address) and `JOBS_MAIL_PASSWORD` (the app password), plus `JOBS_MAIL_HOST` if it isn't Gmail. With Docker they go in `.env`; then run `docker compose up -d`.
+6. If you made your `config.yaml` before this source existed, add it under `sources:`
+
+   ```yaml
+     - name: "LinkedIn job alerts"
+       type: linkedin_mail
+   ```
+
+Try it with `jobhunter scan --only linkedin`. The app only reads the mailbox: it doesn't delete anything or mark it as read. Alerts contain the title, company and city but not the full description, so the AI has less to go on, and the app can't check on LinkedIn whether an offer is still open.
+
 ## Use
 
 With Docker the app is already running. With Python, start it:
@@ -145,7 +163,7 @@ Another job portal's search results page also works as a source: paste its addre
 
 ## Notes and limits
 
-- The app follows each site's `robots.txt` and waits between requests to the same site. Some portals block automated readers (LinkedIn, Indeed); the app doesn't try to get around that. Add those offers by hand with *Add an offer by hand*.
+- The app follows each site's `robots.txt` and waits between requests to the same site. Some portals block automated readers (LinkedIn, Indeed); the app doesn't try to get around that. LinkedIn offers can come from [alert e-mails](#linkedin-optional); add others with *Add an offer by hand*.
 - Sites change their layout. If a source stops finding offers, the *Sources* page shows its last result and error.
 - Your data stays on your computer, in `data/jobs.sqlite3`. Back up that file, with the app stopped, to keep your application history.
 
@@ -160,7 +178,7 @@ The code is in `jobhunter/`:
 
 | Module | What it does |
 |---|---|
-| `sources/` | Reads the sites (portals, careers pages, recruiting-system feeds, RSS, Adzuna, Brave) |
+| `sources/` | Reads the sites (portals, careers pages, recruiting-system feeds, RSS, Adzuna, Brave, LinkedIn alert e-mails) |
 | `discover.py` | Finds employers' career pages to suggest |
 | `rules.py` | Keyword rules |
 | `geo.py` | Distance from Oława |
