@@ -100,6 +100,21 @@ class AdzunaSource(Source):
                 break
 
 
+def brave_key() -> str | None:
+    return os.environ.get("BRAVE_API_KEY")
+
+
+def brave_results(ctx: Context, query: str, freshness: str | None = None) -> list[dict]:
+    params = {"q": query, "country": "pl", "search_lang": "pl", "count": 20}
+    if freshness:
+        params["freshness"] = freshness
+    page = ctx.fetcher.get("https://api.search.brave.com/res/v1/web/search", params=params,
+                           headers={"X-Subscription-Token": brave_key() or "", "Accept": "application/json"},
+                           check_robots=False)
+    page_ok(page)
+    return (page.json().get("web") or {}).get("results", [])
+
+
 class BraveSearchSource(Source):
     """Finds offers on companies' own websites through Brave Search API (free tier: brave.com/search/api).
 
@@ -110,22 +125,13 @@ class BraveSearchSource(Source):
     default_kind = "search"
 
     def fetch(self, ctx: Context) -> Iterable[RawOffer]:
-        key = os.environ.get("BRAVE_API_KEY")
-        if not key:
+        if not brave_key():
             ctx.log("  - skipped: set BRAVE_API_KEY to search the open web")
             return
         skip = [s.lower() for s in self.params.get("skip_domains", [])]
         per_query = int(self.params.get("results_per_query", 10))
         for query in self.params.get("queries", []):
-            page = ctx.fetcher.get(
-                "https://api.search.brave.com/res/v1/web/search",
-                params={"q": query, "country": "pl", "search_lang": "pl", "count": 20,
-                        "freshness": self.params.get("freshness", "pm")},
-                headers={"X-Subscription-Token": key, "Accept": "application/json"},
-                check_robots=False,
-            )
-            page_ok(page)
-            results = (page.json().get("web") or {}).get("results", [])
+            results = brave_results(ctx, query, self.params.get("freshness", "pm"))
             opened = 0
             for res in results:
                 url, title = res.get("url", ""), html_to_text(res.get("title", ""))

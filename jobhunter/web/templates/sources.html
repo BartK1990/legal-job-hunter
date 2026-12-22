@@ -19,6 +19,42 @@
 </tbody>
 </table>
 
+<section class="card" id="suggested">
+  <h3>Suggested companies{% if suggestions %} ({{ suggestions|length }}){% endif %}</h3>
+  <p class="sub">Career pages found for you. They are searched only after you press <b>Add</b>; ignored ones don't come back.</p>
+  {% if suggestions %}
+  <table class="sources">
+  <thead><tr><th>Careers page</th><th>Why</th><th>Add to sources</th></tr></thead>
+  <tbody>
+  {% for s in suggestions %}
+  {% set p = json.loads(s.params) %}
+  <tr>
+    <td><b>{{ s.company }}</b><div class="sub">{% if p.get('url') %}<a href="{{ p.url }}" target="_blank" rel="noopener noreferrer">{{ p.url }}</a>{% else %}{{ s.type }}: {{ p.get('board') or p.get('company_id') }}{% endif %}</div></td>
+    <td>{{ s.reason }}</td>
+    <td>
+      <form method="post" action="/suggestions/{{ s.id }}/add" class="row">
+        <input name="company" value="{{ s.company }}" aria-label="Company name">
+        {% if s.type == 'page' %}<input name="location" value="{{ s.location }}" placeholder="City, if all jobs are there" aria-label="Default city">{% endif %}
+        <button class="primary">Add</button>
+        <button formaction="/suggestions/{{ s.id }}/ignore">Ignore</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+  </table>
+  {% else %}<p class="sub">Nothing waiting.</p>{% endif %}
+  <form method="post" action="/discover"><p><button>Find companies</button>
+    <span class="hint">Checks the employers behind your offers{% if has_brave %} and searches the web{% else %}. To search the web too, set <code>BRAVE_API_KEY</code> or run <code>/find-legal-companies</code> in Claude Code{% endif %}.</span></p></form>
+  {% if ignored %}
+  <details><summary>Ignored ({{ ignored|length }})</summary>
+  <ul class="plain">
+  {% for s in ignored %}<li>{{ s.company }} <small>({{ s.site }})</small>
+    <form method="post" action="/suggestions/{{ s.id }}/restore" class="inline"><button class="link">bring back</button></form></li>{% endfor %}
+  </ul></details>
+  {% endif %}
+</section>
+
 <section class="card">
   <h3>Add a company career page</h3>
   <p class="sub">Paste the careers page of a law firm or company (Wrocław has many international offices).

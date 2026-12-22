@@ -56,6 +56,21 @@ keywords:
   exclude: []
   # trending: {"privacy / GDPR": ["rodo", "gdpr"], ...}
 
+# "Find companies" looks for employers' career pages and suggests them on the Sources page.
+# It checks the employers behind offers already found and, with BRAVE_API_KEY, runs these searches.
+discovery:
+  max_sites: 40   # websites opened per run
+  skip_domains: ["wikipedia.org", "youtube.com", "facebook.com", "instagram.com", "panoramafirm.pl", "aleo.com", "oferteo.pl", "pkt.pl", "rejestr.io"]
+  queries:
+    - "kancelaria prawna Wrocław kariera"
+    - "kancelaria radców prawnych Wrocław dołącz do nas"
+    - "kancelaria adwokacka Wrocław praca"
+    - "kancelaria prawna Opole kariera"
+    - "law firm Wrocław careers"
+    - "compliance AML Wrocław careers"
+    - "dział prawny Wrocław kariera"
+    - "ochrona danych osobowych RODO firma Wrocław kariera"
+
 # Where to look. Types:
 #   page            any web page: a careers page, a law firm site, or a job portal's search results
 #                   (url, optional: company, location, link_pattern, max_details, single, assume_legal)

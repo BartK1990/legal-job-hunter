@@ -1,4 +1,4 @@
-"""Command line: `python -m jobhunter serve | scan | import | check`."""
+"""Command line: `python -m jobhunter serve | scan | discover | import | check`."""
 
 from __future__ import annotations
 
@@ -22,6 +22,12 @@ def _scanner(cfg, db, no_ai: bool):
     return Scanner(cfg, db, judge=judge)
 
 
+def _read_json(file: str):
+    import json
+    raw = sys.stdin.buffer.read() if file == "-" else Path(file).read_bytes()
+    return json.loads(raw.decode("utf-8-sig"))
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="jobhunter", description="Legal Job Hunter")
     p.add_argument("--config", help="path to config.yaml (default: ./config.yaml, else config.example.yaml)")
@@ -36,6 +42,9 @@ def main(argv=None) -> int:
     im = sub.add_parser("import", help="add offers from a JSON file, e.g. found by Claude Code")
     im.add_argument("file", help="JSON list of offers with title and url, or - to read standard input")
     im.add_argument("--no-ai", action="store_true", help="rules only, no AI calls")
+    sub.add_parser("discover", help="look for employers' career pages to suggest on the Sources page")
+    ic = sub.add_parser("import-companies", help="suggest employers from a JSON file, e.g. found by Claude Code")
+    ic.add_argument("file", help="JSON list of companies with company and url, or - to read standard input")
     ck = sub.add_parser("check", help="re-open stored offers and mark the closed ones")
     ck.add_argument("--limit", type=int, default=60)
     sub.add_parser("sources", help="list configured sources")
@@ -61,16 +70,23 @@ def main(argv=None) -> int:
             sources = [s for s in sources if args.only.lower() in s.name.lower()]
         _scanner(cfg, db, args.no_ai).scan(sources)
     elif args.cmd == "import":
-        import json
-
         from .sources.imported import ImportedSource
         try:
-            raw = sys.stdin.buffer.read() if args.file == "-" else Path(args.file).read_bytes()
-            source = ImportedSource(json.loads(raw.decode("utf-8-sig")))
+            source = ImportedSource(_read_json(args.file))
         except (OSError, ValueError) as exc:
             print(f"Cannot import {args.file}: {exc}", file=sys.stderr)
             return 1
         _scanner(cfg, db, args.no_ai).scan([source])
+    elif args.cmd == "discover":
+        from .discover import Discovery
+        Discovery(cfg, db).run()
+    elif args.cmd == "import-companies":
+        from .discover import Discovery
+        try:
+            Discovery(cfg, db).import_companies(_read_json(args.file))
+        except (OSError, ValueError) as exc:
+            print(f"Cannot import {args.file}: {exc}", file=sys.stderr)
+            return 1
     elif args.cmd == "check":
         _scanner(cfg, db, True).check_links(args.limit)
     elif args.cmd == "sources":

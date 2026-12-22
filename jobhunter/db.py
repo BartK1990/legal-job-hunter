@@ -85,6 +85,19 @@ CREATE TABLE IF NOT EXISTS custom_sources (
     enabled INTEGER DEFAULT 1,
     created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS suggestions (
+    id INTEGER PRIMARY KEY,
+    key TEXT UNIQUE NOT NULL,      -- the source it would become (website or recruiting-system id)
+    site TEXT NOT NULL,            -- the employer's website it was found through
+    type TEXT NOT NULL,
+    params TEXT NOT NULL,
+    company TEXT DEFAULT '',
+    location TEXT DEFAULT '',
+    reason TEXT DEFAULT '',
+    found_via TEXT DEFAULT '',
+    status TEXT DEFAULT 'new',     -- new | added | ignored | no_page
+    created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS source_runs (
     id INTEGER PRIMARY KEY,
     source TEXT NOT NULL,
