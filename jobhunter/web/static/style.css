@@ -47,3 +47,5 @@ form.row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
 pre#log { background:#101828; color:#e4e7ec; padding:16px; border-radius:8px; white-space:pre-wrap; min-height:200px; font-size:13px; }
 ul.plain { list-style:none; padding:0; margin:0 0 10px; } ul.plain li { padding:3px 0; }
 details.manual { margin-top:20px; } details.manual summary { cursor:pointer; color:var(--accent); margin-bottom:8px; }
+pre.prompt { background:#fafbfc; border:1px solid var(--line); border-radius:6px; padding:12px; margin:0 0 12px; white-space:pre-wrap; overflow-wrap:anywhere; font-size:13px; }
+.words .badge { white-space:normal; margin-bottom:4px; }

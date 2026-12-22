@@ -85,3 +85,32 @@ def test_pasted_portal_search_is_stored_as_a_portal(cfg, db):
     c.post("/sources", data={"url": "https://www.olx.pl/praca/wroclaw/q-prawnik/", "kind": "company"})
     row = db.one("SELECT type, kind FROM custom_sources")
     assert (row["type"], row["kind"]) == ("olx", "portal")
+
+
+def test_rules_page_shows_the_rules_in_use(cfg, db):
+    from html import unescape
+
+    from jobhunter.llm import EXTRACT_SYSTEM, judge_system
+    cfg["radius_km"] = 42
+    cfg["profile"] = "Looks for <privacy> work & nothing else"
+    cfg["keywords"]["exclude"] = ["astronauta"]
+    cfg["sources"] = [{"name": "Web", "type": "web_search", "queries": ["praca prawnik Oława"]}]
+    c = make_client(cfg, db)
+    page = c.get("/rules")
+    text = unescape(page.text)
+    assert page.status_code == 200 and "<privacy>" not in page.text
+    assert judge_system(cfg) in text and EXTRACT_SYSTEM in text
+    assert "42 km" in text and "astronauta" in text and "kierowca" not in text
+    assert "radca prawny" in text and "praca prawnik Oława" in text  # built-in words, web searches
+    assert "Run about 6 web searches" in text and "allowed-tools" not in text
+    home = c.get("/").text
+    assert "within 42 km" in home and 'href="/rules"' in home
+
+
+def test_rules_page_with_ai_off_and_flat_field_list(cfg, db):
+    cfg["llm"]["enabled"] = False
+    cfg["keywords"]["trending"] = ["kosmos"]
+    c = make_client(cfg, db)
+    page = c.get("/rules").text
+    assert "turned off" in page and "kosmos" in page
+    assert "the AI is off" in c.get("/").text

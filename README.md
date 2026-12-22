@@ -73,6 +73,7 @@ jobhunter serve        # opens http://127.0.0.1:8000 in your browser
 - **Offer page**: shows the AI's opinion, every site where the offer was seen, and your notes. Click **I sent my CV** to log an application.
 - **CVs sent**: change an application's status (sent → interview → offer / rejected), set follow-up dates (due ones are highlighted), add applications made elsewhere, and export to CSV.
 - **Sources**: paste a company's careers page to add it. Greenhouse, Lever, Recruitee, SmartRecruiters and Workable addresses are recognised and read through their open data feeds. This page also shows each source's last result and errors, and the AI cost so far.
+- **Rules**: shows, read only, everything that decides which offers you see: the area, the keywords, the exact instructions the AI gets, and how the score is added up. Change them in `config.yaml` (the AI instructions and points are in the code), then restart the app.
 - **Scan now / Check if still open**: run a search, or re-open stored offers to mark the closed ones.
 
 ### Let Claude Code search for you

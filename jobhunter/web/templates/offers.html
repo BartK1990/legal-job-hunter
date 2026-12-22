@@ -2,6 +2,7 @@
 {% from "_macros.html" import fresh, where %}
 {% block body %}
 {% if runner.running %}<p class="notice">A {{ runner.running }} is running… <a href="/job">see progress</a></p>{% endif %}
+<p class="sub">Searching for legal jobs within {{ cfg.radius_km }} km of {{ cfg.home.name }}{% if cfg.accept_remote %}, or fully remote{% endif %}. {% if cfg.llm.enabled %}Keyword rules first, then the AI{% else %}Keyword rules only, the AI is off{% endif %}. <a href="/rules">See all rules</a></p>
 <form class="filters" method="get">
   <input name="q" value="{{ f.q }}" placeholder="Search title, company, text">
   <select name="status">

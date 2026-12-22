@@ -64,6 +64,10 @@ _NOT_LEGAL = re.compile(
     r"\bumow\w* (o prac\w+|zleceni\w*|o dzielo|b2b|agencyjn\w*|na zastepstwo|na czas \w+|na okres \w+)"
     r"|\bkontrakt\w* (b2b|menedzersk\w*)|\bb2b kontrakt\w*|\bopiek\w* prawn\w*|\bkomornik(i|ach)\b")
 
+# Points an offer collects. The Rules page shows these too.
+ROLE_IN_TITLE, FIELD_IN_TITLE = 5, 4      # per word, at most 2 words each
+JUNIOR_POINTS, SENIOR_POINTS = 3, -4
+
 REMOTE_STRONG = [
     "100% zdaln", "w pelni zdaln", "calkowicie zdaln", "tylko zdaln", "fully remote", "full remote",
     "100% remote", "remote-first", "remote first", "praca zdalna z dowolnego", "work from anywhere",
@@ -105,11 +109,19 @@ class Rules:
         trending = kw.get("trending") or DEFAULT_TRENDING
         if isinstance(trending, list):  # a flat list from config: one generic tag
             trending = {"trending": trending}
-        self.roles = _compile(kw.get("roles") or DEFAULT_ROLES)
+        # the word lists in use, kept readable for the Rules page
+        self.words = {
+            "roles": kw.get("roles") or DEFAULT_ROLES,
+            "junior": kw.get("junior") or DEFAULT_JUNIOR,
+            "senior": kw.get("senior") or DEFAULT_SENIOR,
+            "exclude": kw.get("exclude") or DEFAULT_EXCLUDE,
+        }
+        self.trending_words = trending
+        self.roles = _compile(self.words["roles"])
         self.trending = {tag: _compile(words) for tag, words in trending.items()}
-        self.junior = _compile(kw.get("junior") or DEFAULT_JUNIOR)
-        self.senior = _compile(kw.get("senior") or DEFAULT_SENIOR)
-        self.exclude = _compile(kw.get("exclude") or DEFAULT_EXCLUDE)
+        self.junior = _compile(self.words["junior"])
+        self.senior = _compile(self.words["senior"])
+        self.exclude = _compile(self.words["exclude"])
         self.remote_strong = _compile(REMOTE_STRONG)
         self.remote_weak = _compile(REMOTE_WEAK)
         self.hybrid = _compile(HYBRID)
@@ -149,15 +161,15 @@ class Rules:
             trend_d += hd
             if tag not in WEAK_IN_DESCRIPTION:
                 evidence += len(hd)
-        score = 5 * min(len(role_t), 2) + 4 * min(len(trend_t), 2)
+        score = ROLE_IN_TITLE * min(len(role_t), 2) + FIELD_IN_TITLE * min(len(trend_t), 2)
         score += min(len(role_d), 3) + min(len(trend_d), 2)
         junior = _hits(self.junior, t)
         senior = _hits(self.senior, t) or _hits(self.senior, d[:600])
         level = "junior" if junior else ("senior" if senior else "unknown")
         if junior:
-            score += 3
+            score += JUNIOR_POINTS
         elif senior:
-            score -= 4
+            score += SENIOR_POINTS
         legal = (bool(role_t or trend_t) or evidence >= 3) and not excluded
         if excluded:
             score = 0
