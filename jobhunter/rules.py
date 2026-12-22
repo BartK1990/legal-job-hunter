@@ -24,7 +24,8 @@ DEFAULT_TRENDING = {
     "privacy / GDPR": ["rodo", "gdpr", "ochrony danych", "ochrona danych", "inspektor ochrony danych",
                        "iod", "dpo", "data protection", "privacy"],
     "compliance / AML": ["compliance", "aml", "kyc", "sankcj", "sanction", "przeciwdzialania praniu",
-                         "whistleblow", "sygnalist", "anti-money", "financial crime"],
+                         "whistleblow", "sygnalist", "anti-money", "anti money", "money laundering",
+                         "financial crime"],
     "legal tech / AI": ["legal tech", "legaltech", "ai act", "ai governance", "legal engineer",
                         "legal ai", "ai trainer", "ai tutor", "llm", "e-discovery", "ediscovery",
                         "document review", "legal data", "annotat"],
@@ -53,6 +54,15 @@ DEFAULT_EXCLUDE = [
     "kierowca", "prawo jazdy", "magazynier", "sprzedawca", "kasjer", "operator wozka",
     "programista", "developer", "kucharz", "pielegniar", "monter", "spawacz",
 ]
+
+# Nearly every ad mentions a contract, a tax, an office or a privacy notice somewhere. In a title these
+# areas mean something; in a description alone they don't make a job legal.
+WEAK_IN_DESCRIPTION = {"privacy / GDPR", "contracts", "tax", "public / courts"}
+# Phrases that only look legal: the type of employment contract, legal cover as a staff benefit,
+# and Komorniki, a town (the plural of "komornik" is "komornicy").
+_NOT_LEGAL = re.compile(
+    r"\bumow\w* (o prac\w+|zleceni\w*|o dzielo|b2b|agencyjn\w*|na zastepstwo|na czas \w+|na okres \w+)"
+    r"|\bkontrakt\w* (b2b|menedzersk\w*)|\bb2b kontrakt\w*|\bopiek\w* prawn\w*|\bkomornik(i|ach)\b")
 
 REMOTE_STRONG = [
     "100% zdaln", "w pelni zdaln", "calkowicie zdaln", "tylko zdaln", "fully remote", "full remote",
@@ -124,18 +134,21 @@ class Rules:
 
     def judge(self, title: str, description: str = "", location: str = "",
               remote_flag: bool | None = None) -> RuleResult:
-        t = fold(title)
-        d = fold(description)
+        t = _NOT_LEGAL.sub(" ", fold(title))
+        d = _NOT_LEGAL.sub(" ", fold(description))
         excluded = bool(_hits(self.exclude, t))
         role_t = _hits(self.roles, t)
         role_d = _hits(self.roles, d)
         tags, trend_t, trend_d = [], [], []
+        evidence = len(role_d)  # how clearly the description alone says "legal job"
         for tag, pattern in self.trending.items():
             ht, hd = _hits(pattern, t), _hits(pattern, d)
             if ht or len(hd) >= 2:
                 tags.append(tag)
             trend_t += ht
             trend_d += hd
+            if tag not in WEAK_IN_DESCRIPTION:
+                evidence += len(hd)
         score = 5 * min(len(role_t), 2) + 4 * min(len(trend_t), 2)
         score += min(len(role_d), 3) + min(len(trend_d), 2)
         junior = _hits(self.junior, t)
@@ -145,7 +158,7 @@ class Rules:
             score += 3
         elif senior:
             score -= 4
-        legal = (bool(role_t or trend_t) or len(role_d) + len(trend_d) >= 3) and not excluded
+        legal = (bool(role_t or trend_t) or evidence >= 3) and not excluded
         if excluded:
             score = 0
         return RuleResult(
