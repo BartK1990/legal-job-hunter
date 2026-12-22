@@ -78,6 +78,48 @@
   {% endif %}
 </section>
 
+<section class="card" id="mailbox">
+  <h3>LinkedIn job alerts</h3>
+  <p class="sub">LinkedIn can't be searched directly, so the app reads the job alert e-mails it sends you. Use a <b>separate mailbox</b> that only gets those alerts, not your main one. The app only reads it and never deletes anything.</p>
+  <form method="post" action="/mailbox" class="grid" id="mailbox-form">
+    <input name="user" type="email" value="{{ mailbox.user if mailbox else '' }}" placeholder="E-mail address" aria-label="E-mail address" autocomplete="off" required>
+    <input name="password" type="password" placeholder="{{ 'Password stored' if mailbox else 'Password' }}" aria-label="Password" autocomplete="new-password">
+    <input name="host" value="{{ mailbox.host if mailbox else '' }}" placeholder="imap.gmail.com" aria-label="Mail server (IMAP)" title="Mail server (IMAP)" autocomplete="off">
+    <button class="primary">Save</button>
+    <button formaction="/mailbox/test">Test connection</button>
+  </form>
+  <p id="mailbox-result" role="status" class="hint"></p>
+  <p class="hint">Gmail needs an <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">app password</a>, not your normal one. Leave the password empty to keep the stored one.
+  It is saved unencrypted on this computer, in <code>data/jobs.sqlite3</code>.{% if mailbox and not mailbox_saved %} Now using the <code>JOBS_MAIL_…</code> environment variables; saving here replaces them.{% endif %}</p>
+  <form method="post" action="/mailbox/forget" id="mailbox-forget" {% if not mailbox_saved %}hidden{% endif %}><button class="link">Forget this mailbox</button></form>
+</section>
+<script>
+document.getElementById("mailbox-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const form = e.target, out = document.getElementById("mailbox-result");
+  const testing = e.submitter && e.submitter.hasAttribute("formaction");
+  const buttons = form.querySelectorAll("button");
+  const body = new FormData(form);
+  buttons.forEach((b) => { b.disabled = true; });
+  out.className = "hint";
+  out.textContent = testing ? "Testing…" : "Saving…";
+  try {
+    const answer = await (await fetch(testing ? "/mailbox/test" : "/mailbox", { method: "POST", body })).json();
+    out.className = answer.ok ? "ok" : "err";
+    out.textContent = answer.message;
+    if (answer.ok && !testing) {
+      form.password.value = "";
+      form.password.placeholder = "Password stored";
+      document.getElementById("mailbox-forget").hidden = false;
+    }
+  } catch {
+    out.className = "err";
+    out.textContent = "No answer from the app. Is it still running?";
+  }
+  buttons.forEach((b) => { b.disabled = false; });
+});
+</script>
+
 <section class="card">
   <h3>AI cost</h3>
   <p>Model <code>{{ llm.model }}</code>, provider <code>{{ llm.provider }}</code>, at most {{ llm.max_calls_per_scan }} calls per scan{% if not llm.enabled %} (<b>turned off</b>){% endif %}.

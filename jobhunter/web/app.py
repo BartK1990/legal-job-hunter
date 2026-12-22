@@ -7,6 +7,7 @@ import io
 import json
 import threading
 from collections import deque
+from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Callable
@@ -25,6 +26,7 @@ from ..db import APP_STATUSES, OFFER_STATUSES, DB, from_iso, iso
 from ..llm import EXTRACT_SYSTEM, judge_system
 from ..sources import TYPES, build_sources, detect
 from ..sources.feeds import brave_key
+from ..sources.linkedin_mail import SETTING, LinkedInMailSource, Mailbox, env_mailbox, saved_mailbox
 from ..sources.imported import site_name
 
 HERE = Path(__file__).parent
@@ -319,8 +321,51 @@ def create_app(cfg: dict, db: DB | None = None, scanner_factory=None,
         return templates.TemplateResponse(request, "sources.html", {
             "sources": srcs, "runs": runs, "suggestions": disc.pending(cfg, db),
             "ignored": db.q("SELECT * FROM suggestions WHERE status = 'ignored' ORDER BY company"), "custom": custom, "usage": usage, "month": month,
-            "types": sorted(TYPES), "has_brave": bool(brave_key()), "config_path": cfg.get("_path"), "error": error, "llm": cfg["llm"],
+            "types": sorted(TYPES), "has_brave": bool(brave_key()),
+            "mailbox": saved_mailbox(db) or env_mailbox(), "mailbox_saved": bool(saved_mailbox(db)),
+            "config_path": cfg.get("_path"), "error": error, "llm": cfg["llm"],
         })
+
+    # ---- mailbox with LinkedIn alerts (the form shows the answers without reloading the page) ----
+
+    def mailbox_from_form(user: str, password: str, host: str) -> Mailbox:
+        box = Mailbox(user, password, host)
+        if not box.user:
+            raise ValueError("Enter the e-mail address.")
+        if not box.password:
+            # The stored password only ever goes to the server and address it was stored for.
+            old = saved_mailbox(db) or env_mailbox()
+            if not old:
+                raise ValueError("Enter the password.")
+            if (old.host, old.user) != (box.host, box.user):
+                raise ValueError("The address or server changed: enter the password again.")
+            box.password = old.password
+        return box
+
+    @app.post("/mailbox")
+    def save_mailbox(user: str = Form(""), password: str = Form(""), host: str = Form("")):
+        try:
+            box = mailbox_from_form(user, password, host)
+        except ValueError as exc:
+            return {"ok": False, "message": str(exc)}
+        db.set_setting(SETTING, asdict(box))
+        return {"ok": True, "message": "Saved. The next scan reads this mailbox."}
+
+    @app.post("/mailbox/test")
+    def test_mailbox(user: str = Form(""), password: str = Form(""), host: str = Form("")):
+        try:
+            box = mailbox_from_form(user, password, host)
+            configured = [s for s in build_sources(cfg, db) if isinstance(s, LinkedInMailSource)]
+            source = configured[0] if configured else LinkedInMailSource("LinkedIn job alerts", {})
+            return {"ok": True, "message": source.test(box)}
+        except Exception as exc:  # noqa: BLE001 - whatever went wrong is the test's answer
+            message = str(exc) or type(exc).__name__
+            return {"ok": False, "message": message[0].upper() + message[1:]}
+
+    @app.post("/mailbox/forget")
+    def forget_mailbox():
+        db.set_setting(SETTING, None)
+        return RedirectResponse("/sources#mailbox", status_code=303)
 
     @app.post("/sources")
     def add_source(url: str = Form(...), name: str = Form(""), company: str = Form(""),

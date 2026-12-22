@@ -8,7 +8,7 @@ import re
 from .ats import Greenhouse, Lever, Recruitee, SmartRecruiters, Workable
 from .base import Context, Source
 from .feeds import AdzunaSource, BraveSearchSource, RssSource
-from .linkedin_mail import LinkedInMailSource
+from .linkedin_mail import LinkedInMailSource, saved_mailbox
 from .page import PageSource
 from .portals import OlxSource, PracujSource, is_olx_search, is_pracuj_search
 
@@ -56,6 +56,9 @@ def build_sources(cfg: dict, db=None) -> list[Source]:
             params = json.loads(row["params"])
             params.update({"name": row["name"], "type": row["type"], "kind": row["kind"]})
             entries.append(params)
+    mailbox = saved_mailbox(db)
+    if mailbox and not any(e.get("type") == LinkedInMailSource.type for e in entries):
+        entries.append({"name": "LinkedIn job alerts", "type": LinkedInMailSource.type})
     for entry in entries:
         if entry.get("enabled") is False:
             continue
@@ -64,5 +67,8 @@ def build_sources(cfg: dict, db=None) -> list[Source]:
         if not cls:
             raise ValueError(f"unknown source type {kind!r} in {entry}")
         name = entry.get("name") or f"{kind}: {entry.get('url') or entry.get('company_id') or entry.get('board')}"
-        out.append(cls(name, entry))
+        source = cls(name, entry)
+        if mailbox and isinstance(source, LinkedInMailSource):
+            source.mailbox = mailbox
+        out.append(source)
     return out
