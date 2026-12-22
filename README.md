@@ -103,15 +103,11 @@ LinkedIn doesn't let apps read its site, so this app reads the job alert e-mails
 2. In that Gmail account, turn on 2-Step Verification and create an *app password* at <https://myaccount.google.com/apppasswords>.
 3. On LinkedIn, search for jobs (for example *prawnik*, Wrocław), turn on the **job alert** for that search and choose daily e-mails. Repeat for each search you want.
 4. In the mailbox where LinkedIn writes to you, add a filter that forwards mail from `jobalerts-noreply@linkedin.com` to the new mailbox. Check the sender on a real alert first.
-5. Set `JOBS_MAIL_USER` (the new address) and `JOBS_MAIL_PASSWORD` (the app password), plus `JOBS_MAIL_HOST` if it isn't Gmail. With Docker they go in `.env`; then run `docker compose up -d`.
-6. If you made your `config.yaml` before this source existed, add it under `sources:`
+5. In the app, open *Sources* → *LinkedIn job alerts*. Enter the new address and the app password (and the mail server if it isn't Gmail), press **Test connection**, then **Save**. The next scan reads the mailbox; you don't need to change `config.yaml`.
 
-   ```yaml
-     - name: "LinkedIn job alerts"
-       type: linkedin_mail
-   ```
+The mailbox stays saved after restarts and updates. The password is stored unencrypted in `data/jobs.sqlite3`, so keep that file and its backups private. If you'd rather not store it there, set `JOBS_MAIL_USER`, `JOBS_MAIL_PASSWORD` and, if it isn't Gmail, `JOBS_MAIL_HOST` instead (with Docker, in `.env`), and add a source with `type: linkedin_mail` to `config.yaml`. A mailbox saved in the app wins over these.
 
-Try it with `jobhunter scan --only linkedin`. The app only reads the mailbox: it doesn't delete anything or mark it as read. Alerts contain the title, company and city but not the full description, so the AI has less to go on, and the app can't check on LinkedIn whether an offer is still open.
+To scan only this source, run `jobhunter scan --only linkedin`. The app only reads the mailbox: it doesn't delete anything or mark it as read. Alerts contain the title, company and city but not the full description, so the AI has less to go on, and the app can't check on LinkedIn whether an offer is still open.
 
 ## Use
 

@@ -106,6 +106,7 @@ CREATE TABLE IF NOT EXISTS source_runs (
     kept INTEGER DEFAULT 0,
     error TEXT
 );
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);  -- JSON, saved in the web UI
 CREATE TABLE IF NOT EXISTS geocache (key TEXT PRIMARY KEY, lat REAL, lon REAL);
 CREATE TABLE IF NOT EXISTS llm_cache (key TEXT PRIMARY KEY, result TEXT NOT NULL, created TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS llm_usage (
@@ -160,6 +161,21 @@ class DB:
 
     def one(self, sql: str, params=()) -> sqlite3.Row | None:
         return self.conn.execute(sql, params).fetchone()
+
+    # ---- settings saved in the web UI -------------------------------------------------
+
+    def get_setting(self, key: str):
+        row = self.one("SELECT value FROM settings WHERE key = ?", (key,))
+        return json.loads(row["value"]) if row else None
+
+    def set_setting(self, key: str, value) -> None:
+        """Save a setting; None removes it."""
+        with self.tx():
+            if value is None:
+                self.conn.execute("DELETE FROM settings WHERE key = ?", (key,))
+            else:
+                self.conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
+                                  (key, json.dumps(value)))
 
     # ---- offers -------------------------------------------------------------------
 

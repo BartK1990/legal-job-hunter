@@ -3,11 +3,14 @@ from email.message import EmailMessage
 
 import httpx
 import pytest
+from fastapi.testclient import TestClient
 
+from jobhunter.db import DB
 from jobhunter.fetch import Blocked, Fetcher
 from jobhunter.pipeline import Scanner
 from jobhunter.sources import build_sources
 from jobhunter.sources import linkedin_mail as lm
+from jobhunter.web.app import create_app
 
 from .conftest import FakeFetcher
 
@@ -153,3 +156,57 @@ def test_fetcher_never_opens_linkedin(cfg):
     fetcher = Fetcher(cfg, httpx.Client(transport=httpx.MockTransport(fail)))
     with pytest.raises(Blocked):
         fetcher.get("https://pl.linkedin.com/jobs/view/1")
+
+
+FORM = {"user": "alerts@example.com", "password": "good", "host": ""}
+
+
+@pytest.fixture
+def web(cfg, tmp_path, mailbox, monkeypatch):
+    monkeypatch.delenv("JOBS_MAIL_USER")
+    monkeypatch.delenv("JOBS_MAIL_PASSWORD")
+    return TestClient(create_app(cfg, DB(tmp_path / "jobs.sqlite3")))
+
+
+def test_mailbox_saved_in_the_web_ui_is_kept_and_scanned(cfg, tmp_path, web):
+    assert web.post("/mailbox", data=FORM).json()["ok"]
+    reopened = DB(tmp_path / "jobs.sqlite3")  # as after a restart
+    [src] = build_sources(cfg, reopened)  # no config.yaml entry needed
+    assert (src.type, src.mailbox.user, src.mailbox.password) == ("linkedin_mail", "alerts@example.com", "good")
+    assert Scanner(cfg, reopened, fetcher=FakeFetcher({}), log=lambda m: None).scan()["kept"] == 2
+    page = web.get("/sources").text
+    assert "alerts@example.com" in page and "Password stored" in page and 'value="good"' not in page
+    assert "good" not in repr(src.mailbox)
+    web.post("/mailbox/forget")
+    assert build_sources(cfg, reopened) == []
+
+
+def test_mailbox_test_button(cfg, web, monkeypatch):
+    ok = web.post("/mailbox/test", data=FORM).json()
+    assert ok["ok"] and "3 LinkedIn offer(s)" in ok["message"] and "Legal Counsel, Beta" in ok["message"]
+    assert build_sources(cfg, web.app.state.db) == []  # testing saves nothing
+    bad = web.post("/mailbox/test", data={**FORM, "password": "wrong-secret"}).json()
+    assert not bad["ok"] and "refused the login" in bad["message"] and "wrong-secret" not in bad["message"]
+    monkeypatch.setattr(FakeImap, "messages", [])
+    assert "No e-mails" in web.post("/mailbox/test", data=FORM).json()["message"]
+
+    def unreachable(*args, **kwargs):
+        raise OSError("name not known")
+    monkeypatch.setattr(lm.imaplib, "IMAP4_SSL", unreachable)
+    assert "Cannot connect to imap.gmail.com" in web.post("/mailbox/test", data=FORM).json()["message"]
+
+
+def test_stored_password_is_only_reused_for_the_same_mailbox(web):
+    blank = {**FORM, "password": ""}
+    assert web.post("/mailbox", data=blank).json()["message"] == "Enter the password."
+    web.post("/mailbox", data=FORM)
+    assert web.post("/mailbox/test", data=blank).json()["ok"]
+    assert web.post("/mailbox", data=blank).json()["ok"]
+    for change in ({"host": "imap.evil.example"}, {"user": "other@example.com"}):
+        for path in ("/mailbox", "/mailbox/test"):
+            assert "enter the password again" in web.post(path, data={**blank, **change}).json()["message"]
+
+
+def test_gmail_app_password_may_be_pasted_with_spaces():
+    assert lm.Mailbox("a@gmail.com", "abcd efgh ijkl mnop").password == "abcdefghijklmnop"
+    assert lm.Mailbox("a@x.pl", "with space", "imap.x.pl").password == "with space"

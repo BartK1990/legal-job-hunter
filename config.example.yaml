@@ -80,8 +80,8 @@ discovery:
 #   rss             an RSS/Atom feed (url)
 #   adzuna          Adzuna job search API; needs ADZUNA_APP_ID and ADZUNA_APP_KEY (free at developer.adzuna.com)
 #   web_search      Brave Search API, finds offers on companies' own sites; needs BRAVE_API_KEY
-#   linkedin_mail   LinkedIn job alert e-mails in a separate mailbox; needs JOBS_MAIL_USER and
-#                   JOBS_MAIL_PASSWORD (see README; optional: folder, max_age_days)
+#   linkedin_mail   LinkedIn job alert e-mails in a separate mailbox; set the mailbox up
+#                   on the Sources page (see README; optional: folder, max_age_days)
 #   greenhouse      board: <id from boards.greenhouse.io/<id>>
 #   lever           company_id: <id from jobs.lever.co/<id>>  (eu: true for jobs.eu.lever.co)
 #   recruitee       company_id: <id from <id>.recruitee.com>
