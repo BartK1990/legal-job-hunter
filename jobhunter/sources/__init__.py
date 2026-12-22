@@ -9,10 +9,11 @@ from .ats import Greenhouse, Lever, Recruitee, SmartRecruiters, Workable
 from .base import Context, Source
 from .feeds import AdzunaSource, BraveSearchSource, RssSource
 from .page import PageSource
+from .portals import OlxSource, PracujSource, is_olx_search, is_pracuj_search
 
 TYPES: dict[str, type[Source]] = {
     cls.type: cls
-    for cls in (PageSource, RssSource, AdzunaSource, BraveSearchSource,
+    for cls in (PageSource, PracujSource, OlxSource, RssSource, AdzunaSource, BraveSearchSource,
                 Greenhouse, Lever, Recruitee, SmartRecruiters, Workable)
 }
 
@@ -37,6 +38,10 @@ def detect(url: str) -> tuple[str, dict]:
     m = re.search(r"apply\.workable\.com/([\w-]+)", u)
     if m:
         return "workable", {"company_id": m.group(1)}
+    if is_pracuj_search(u):
+        return "pracuj", {"url": u}
+    if is_olx_search(u):
+        return "olx", {"url": u}
     if re.search(r"(\.rss|\.xml|/feed/?|/rss/?)(\?|$)", u):
         return "rss", {"url": u}
     return "page", {"url": u}

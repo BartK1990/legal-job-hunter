@@ -78,3 +78,10 @@ def test_filter_form_with_empty_number_boxes(cfg, db):
     assert client.get(base + "&max_age=&min_score=").status_code == 200
     assert client.get(base + "&max_age=7&min_score=20.5").status_code == 200
     assert client.get(base + "&max_age=abc&min_score=").status_code == 422
+
+
+def test_pasted_portal_search_is_stored_as_a_portal(cfg, db):
+    c = make_client(cfg, db)
+    c.post("/sources", data={"url": "https://www.olx.pl/praca/wroclaw/q-prawnik/", "kind": "company"})
+    row = db.one("SELECT type, kind FROM custom_sources")
+    assert (row["type"], row["kind"]) == ("olx", "portal")

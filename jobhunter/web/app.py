@@ -276,6 +276,8 @@ def create_app(cfg: dict, db: DB | None = None, scanner_factory=None) -> FastAPI
     def add_source(url: str = Form(...), name: str = Form(""), company: str = Form(""),
                    kind: str = Form("company"), location: str = Form("")):
         stype, params = detect(url)
+        if TYPES[stype].default_kind == "portal":
+            kind = "portal"  # the form says "company site" unless changed
         if company:
             params["company"] = company
         if location and stype == "page":

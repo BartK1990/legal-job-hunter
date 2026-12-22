@@ -59,6 +59,9 @@ keywords:
 # Where to look. Types:
 #   page            any web page: a careers page, a law firm site, or a job portal's search results
 #                   (url, optional: company, location, link_pattern, max_details, single, assume_legal)
+#   pracuj          a pracuj.pl search (url: build the search in your browser, paste its address;
+#                   optional: pages, max_details)
+#   olx             an OLX jobs search (url, the same way; optional: pages)
 #   rss             an RSS/Atom feed (url)
 #   adzuna          Adzuna job search API; needs ADZUNA_APP_ID and ADZUNA_APP_KEY (free at developer.adzuna.com)
 #   web_search      Brave Search API, finds offers on companies' own sites; needs BRAVE_API_KEY
@@ -69,34 +72,30 @@ keywords:
 #   workable        company_id: <id from apply.workable.com/<id>>
 # kind: portal (job board) or company (the employer's own site). An offer seen only on
 # company sites is marked "company site only".
-# Tip: build a search on a job portal in your browser, then paste its address as a `page` source.
+# Tip: build a search on another job portal in your browser, then paste its address as a `page` source.
 # You can also add company career pages in the app (Sources page) without editing this file.
 sources:
   - name: "pracuj.pl: prawnik, 100 km from Oława"
-    type: page
-    kind: portal
+    type: pracuj
     url: "https://www.pracuj.pl/praca/prawnik;kw/olawa;wp?rd=100"
-    link_pattern: ",oferta,"
   - name: "pracuj.pl: aplikant, 100 km from Oława"
-    type: page
-    kind: portal
+    type: pracuj
     url: "https://www.pracuj.pl/praca/aplikant;kw/olawa;wp?rd=100"
-    link_pattern: ",oferta,"
   - name: "pracuj.pl: compliance, 100 km from Oława"
-    type: page
-    kind: portal
+    type: pracuj
     url: "https://www.pracuj.pl/praca/compliance;kw/olawa;wp?rd=100"
-    link_pattern: ",oferta,"
-  - name: "OLX: prawnik, Wrocław"
-    type: page
-    kind: portal
-    url: "https://www.olx.pl/praca/wroclaw/q-prawnik/"
-    link_pattern: "/oferta/praca/"
-  - name: "OLX: asystent prawny, Wrocław"
-    type: page
-    kind: portal
-    url: "https://www.olx.pl/praca/wroclaw/q-asystent-prawny/"
-    link_pattern: "/oferta/praca/"
+  - name: "pracuj.pl: prawnik, remote"
+    type: pracuj
+    url: "https://www.pracuj.pl/praca/prawnik;kw/praca%20zdalna;wm,home-office"
+  - name: "OLX: prawnik, 100 km from Wrocław"
+    type: olx
+    url: "https://www.olx.pl/praca/wroclaw/q-prawnik/?search[dist]=100"
+  - name: "OLX: asystent prawny, 100 km from Wrocław"
+    type: olx
+    url: "https://www.olx.pl/praca/wroclaw/q-asystent-prawny/?search[dist]=100"
+  - name: "OLX: prawnik, remote"
+    type: olx
+    url: "https://www.olx.pl/praca/q-prawnik/?search[filter_enum_workplace][0]=remote_work_possibility"
 
   - name: "Adzuna: legal jobs within 100 km of Wrocław"
     type: adzuna

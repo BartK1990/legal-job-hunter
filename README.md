@@ -96,7 +96,9 @@ Unique offers come from employers' own sites, so the best thing you can do is ad
 
 The web search source (Brave) also finds such pages for you. Keep the ones that turn up good offers as permanent sources.
 
-A job portal's search results page also works as a source: set up the search on the site in your browser, then paste its address. In `config.yaml`, `link_pattern` tells the app which links on that page are offers (for example `",oferta,"` on pracuj.pl).
+**pracuj.pl and OLX** have their own readers. Set up a search on the site in your browser (words, town, distance, remote) and paste its address on the *Sources* page, or in `config.yaml` with `type: pracuj` or `type: olx`.
+
+Another job portal's search results page also works as a source: paste its address as a `page` source. In `config.yaml`, `link_pattern` tells the app which links on that page are offers (for example `"/job/"`).
 
 ## Notes and limits
 
