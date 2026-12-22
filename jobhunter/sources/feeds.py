@@ -104,15 +104,30 @@ def brave_key() -> str | None:
     return os.environ.get("BRAVE_API_KEY")
 
 
-def brave_results(ctx: Context, query: str, freshness: str | None = None) -> list[dict]:
+BRAVE_PAGES = 10  # Brave serves result pages 0-9, at most 20 results each
+
+
+def brave_page(ctx: Context, query: str, page_no: int = 0, freshness: str | None = None) -> tuple[list[dict], bool]:
+    """One page of web results, and whether there is another one after it."""
     params = {"q": query, "country": "pl", "search_lang": "pl", "count": 20}
+    if page_no:
+        params["offset"] = page_no  # counted in pages, not results
     if freshness:
         params["freshness"] = freshness
     page = ctx.fetcher.get("https://api.search.brave.com/res/v1/web/search", params=params,
                            headers={"X-Subscription-Token": brave_key() or "", "Accept": "application/json"},
                            check_robots=False)
+    if page_no and page.status == 422:
+        return [], False  # Brave won't go this deep for this query
     page_ok(page)
-    return (page.json().get("web") or {}).get("results", [])
+    data = page.json()
+    results = (data.get("web") or {}).get("results") or []
+    more = (data.get("query") or {}).get("more_results_available", bool(results))
+    return results, bool(more) and page_no + 1 < BRAVE_PAGES
+
+
+def brave_results(ctx: Context, query: str, freshness: str | None = None) -> list[dict]:
+    return brave_page(ctx, query, freshness=freshness)[0]
 
 
 class BraveSearchSource(Source):

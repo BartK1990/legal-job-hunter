@@ -59,7 +59,8 @@ keywords:
 # "Find companies" looks for employers' career pages and suggests them on the Sources page.
 # It checks the employers behind offers already found and, with BRAVE_API_KEY, runs these searches.
 discovery:
-  max_sites: 40   # websites opened per run
+  max_sites: 40      # websites opened per run
+  max_searches: 16   # Brave searches per run, one result page each; the next run goes on where this one stopped
   skip_domains: ["wikipedia.org", "youtube.com", "facebook.com", "instagram.com", "panoramafirm.pl", "aleo.com", "oferteo.pl", "pkt.pl", "rejestr.io"]
   queries:
     - "kancelaria prawna Wrocław kariera"
@@ -70,6 +71,14 @@ discovery:
     - "compliance AML Wrocław careers"
     - "dział prawny Wrocław kariera"
     - "ochrona danych osobowych RODO firma Wrocław kariera"
+    - "kancelaria prawna Brzeg Oława Oleśnica"
+    - "kancelaria radców prawnych Opole praca"
+    - "kancelaria prawna Legnica kariera"
+    - "kancelaria prawna Świdnica Wałbrzych praca"
+    - "kancelaria podatkowa Wrocław kariera"
+    - "kancelaria prawo IT własność intelektualna Wrocław"
+    - "shared services center Wrocław legal compliance careers"
+    - "contract management legal operations Wrocław careers"
 
 # Where to look. Types:
 #   page            any web page: a careers page, a law firm site, or a job portal's search results

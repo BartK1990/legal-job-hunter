@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from jobhunter.__main__ import main
 from jobhunter.db import iso
 from jobhunter.discover import Discovery, career_link, detect_ats, pending, site_key
+from jobhunter.fetch import Page
 from jobhunter.freshness import now
 from jobhunter.sources import build_sources
 from jobhunter.web.app import create_app
@@ -173,3 +174,68 @@ def test_approving_and_ignoring_in_the_app(cfg, db):
     c.post(f"/suggestions/{ids['Inna']}/restore")
     assert len(pending(cfg, db)) == 1
     assert c.post(f"/suggestions/{ids['Inna']}/nope").status_code == 404
+
+
+def searching(cfg, db, answer):
+    """A discovery whose web search is `answer(query, page) -> (status, results, more)`; also returns the searches."""
+    d, asked = discovery(cfg, db, {}), []
+    other = d.fetcher.get
+
+    def get(url, params=None, **kw):
+        if url != BRAVE:
+            return other(url, params=params, **kw)
+        asked.append((params["q"], params.get("offset", 0)))
+        status, results, more = answer(*asked[-1])
+        return Page(url, status, json.dumps({"query": {"more_results_available": more}, "web": {"results": results}}),
+                    "application/json")
+    d.fetcher.get = get
+    return d, asked
+
+
+def hit(name):
+    return {"url": f"https://{name}.pl/", "title": "Kancelaria prawna Wrocław", "description": ""}
+
+
+def test_searches_rotate_and_go_deeper_between_runs(cfg, db, monkeypatch):
+    monkeypatch.setenv("BRAVE_API_KEY", "k")
+    cfg["discovery"].update(queries=["a", "b", "c"], max_searches=2)
+    runs = []
+    for _ in range(3):
+        d, asked = searching(cfg, db, lambda q, page: (200, [], True))
+        d.run()
+        runs.append(asked)
+    assert runs == [[("a", 0), ("b", 0)], [("c", 0), ("a", 1)], [("b", 1), ("c", 1)]]
+
+
+@pytest.mark.parametrize("last", [(200, [], False), (422, [], True)])
+def test_a_finished_search_starts_over_in_the_next_run(cfg, db, monkeypatch, last):
+    monkeypatch.setenv("BRAVE_API_KEY", "k")
+    cfg["discovery"].update(queries=["a"], max_searches=9)
+    for _ in range(2):
+        d, asked = searching(cfg, db, lambda q, page: last if page == 2 else (200, [], True))
+        d.run()
+        assert asked == [("a", 0), ("a", 1), ("a", 2)]
+
+
+def test_search_stops_at_the_last_page_brave_serves(cfg, db, monkeypatch):
+    monkeypatch.setenv("BRAVE_API_KEY", "k")
+    cfg["discovery"].update(queries=["a"], max_searches=50)
+    d, asked = searching(cfg, db, lambda q, page: (200, [], True))
+    d.run()
+    assert asked == [("a", n) for n in range(10)]
+
+
+def test_page_cut_short_or_failed_is_read_again(cfg, db, monkeypatch):
+    monkeypatch.setenv("BRAVE_API_KEY", "k")
+    cfg["discovery"].update(queries=["a"], max_searches=1, max_sites=2)
+    seen = []
+    for _ in range(2):
+        d, asked = searching(cfg, db, lambda q, page: (200, [hit(f"firm{n}") for n in range(3)], True))
+        d.run()
+        assert asked == [("a", 0)]
+        seen.append([u for u in d.fetcher.calls if u != BRAVE])
+    assert seen == [["https://firm0.pl/", "https://firm1.pl/"], ["https://firm2.pl/"]]
+    for status in (429, 200):
+        d, asked = searching(cfg, db, lambda q, page: (status, [], True))
+        d.run()
+        assert asked == [("a", 1)]

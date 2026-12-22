@@ -149,7 +149,7 @@ Unique offers come from employers' own sites, so the best thing you can do is ad
 The app also looks for them. **Find companies** on the *Sources* page (or `jobhunter discover`) does two things:
 
 - It finds the careers page of each employer whose own site already gave you an offer.
-- With a `BRAVE_API_KEY`, it searches the web for law firms and companies near you, using the `discovery` queries in `config.yaml`. Without a key, `/find-legal-companies` in Claude Code does this part.
+- With a `BRAVE_API_KEY`, it searches the web for law firms and companies near you, using the `discovery` queries in `config.yaml`. Each run makes up to `max_searches` searches (16), one result page each, and remembers where it stopped: the next run takes the queries that have waited longest and reads their next pages, up to page 10, then starts over. So running it again brings new sites. Without a key, `/find-legal-companies` in Claude Code does this part.
 
 Found pages wait under *Suggested companies*. Only the ones you **Add** are scanned; ignored ones don't come back. A site without a careers page is checked again after 30 days. Careers pages that only appear through JavaScript can't be found this way, so add those by hand.
 
