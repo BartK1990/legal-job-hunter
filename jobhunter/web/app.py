@@ -25,6 +25,7 @@ from ..db import APP_STATUSES, OFFER_STATUSES, DB, from_iso, iso
 from ..llm import EXTRACT_SYSTEM, judge_system
 from ..sources import TYPES, build_sources, detect
 from ..sources.feeds import brave_key
+from ..sources.imported import site_name
 
 HERE = Path(__file__).parent
 SEARCH_SKILL = ROOT / ".claude" / "skills" / "find-legal-jobs" / "SKILL.md"
@@ -153,12 +154,19 @@ def create_app(cfg: dict, db: DB | None = None, scanner_factory=None,
             params.append(cutoff)
         order = {"score": "score DESC", "fresh": "posted_at DESC", "new": "first_seen DESC",
                  "distance": "COALESCE(distance_km, 999) ASC"}.get(sort, "score DESC")
-        rows = db.q(f"SELECT o.*, (SELECT COUNT(*) FROM offer_sources s WHERE s.offer_id = o.id) AS n_sources "
-                    f"FROM offers o WHERE {' AND '.join(where)} ORDER BY {order} LIMIT 500", params)
+        rows = db.q(f"SELECT * FROM offers WHERE {' AND '.join(where)} ORDER BY {order} LIMIT 500", params)
+        # offer id -> {portal or website name: link to the offer there}, first seen first
+        seen_on: dict[int, dict[str, str]] = {r["id"]: {} for r in rows}
+        for s in db.q(f"SELECT offer_id, url FROM offer_sources WHERE offer_id IN ({', '.join('?' * len(rows))}) "
+                      "ORDER BY first_seen, id", list(seen_on)):
+            seen_on[s["offer_id"]].setdefault(site_name(s["url"]), s["url"])
+        for r in rows:  # offers added by hand have only their own link
+            if not seen_on[r["id"]] and site_name(r["url"]):
+                seen_on[r["id"]][site_name(r["url"])] = r["url"]
         all_tags = sorted({t for r in db.q("SELECT tags FROM offers") for t in json.loads(r["tags"] or "[]")})
         counts = {r["status"]: r["n"] for r in db.q("SELECT status, COUNT(*) AS n FROM offers GROUP BY status")}
         return templates.TemplateResponse(request, "offers.html", {
-            "rows": rows, "all_tags": all_tags, "counts": counts, "runner": runner, "cfg": cfg,
+            "rows": rows, "seen_on": seen_on, "all_tags": all_tags, "counts": counts, "runner": runner, "cfg": cfg,
             "f": {"q": q, "status": status, "mode": mode, "tag": tag, "min_score": min_score or "",
                   "max_age": max_age or "", "own_only": own_only, "junior": junior,
                   "show_expired": show_expired, "sort": sort},

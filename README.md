@@ -121,7 +121,7 @@ With Docker the app is already running. With Python, start it:
 jobhunter serve        # opens http://127.0.0.1:8000 in your browser
 ```
 
-- **Offers**: the best matches come first. You can filter by remote or local, field, maximum age, *junior-friendly* and *only on company sites*. Use **save** and **hide** to sort them.
+- **Offers**: the best matches come first. The *Portal* column shows where each offer was found (Pracuj.pl, OLX, LinkedIn, a company's own site…), with a link to it there. You can filter by remote or local, field, maximum age, *junior-friendly* and *only on company sites*. Use **save** and **hide** to sort them.
 - **Offer page**: shows the AI's opinion, every site where the offer was seen, and your notes. Click **I sent my CV** to log an application.
 - **CVs sent**: change an application's status (sent → interview → offer / rejected), set follow-up dates (due ones are highlighted), add applications made elsewhere, and export to CSV.
 - **Sources**: paste a company's careers page to add it. Greenhouse, Lever, Recruitee, SmartRecruiters and Workable addresses are recognised and read through their open data feeds. **Find companies** looks for more career pages and lists them as suggestions, each with **Add** and **Ignore**. This page also shows each source's last result and errors, and the AI cost so far.

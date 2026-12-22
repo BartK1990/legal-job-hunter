@@ -36,7 +36,7 @@
 <p class="empty">No offers yet. Click <b>Scan now</b>, or check your <a href="/sources">sources</a>.</p>
 {% else %}
 <table class="offers">
-<thead><tr><th>Score</th><th>Offer</th><th>Where</th><th>Age</th><th>Seen on</th><th></th></tr></thead>
+<thead><tr><th>Score</th><th>Offer</th><th>Where</th><th>Age</th><th>Portal</th><th></th></tr></thead>
 <tbody>
 {% for o in rows %}
 <tr class="{% if o.expired %}expired{% endif %} st-{{ o.status }}">
@@ -52,7 +52,8 @@
   </td>
   <td>{{ where(o) }}</td>
   <td>{{ fresh(o.posted_at, o.posted_source) }}</td>
-  <td>{% if o.own_site_only %}<span class="badge unique" title="Not seen on any job portal">company site only</span>{% else %}{{ o.n_sources }} source{{ 's' if o.n_sources != 1 }}{% endif %}</td>
+  <td class="portal">{% for name, url in seen_on[o.id].items() %}<div><a href="{{ url }}" target="_blank" rel="noopener">{{ name }}</a></div>{% else %}{{ 'added by hand' if o.manual else '—' }}{% endfor %}
+    {% if o.own_site_only %}<span class="badge unique" title="Not seen on any job portal">company site only</span>{% endif %}</td>
   <td class="row-actions">
     {% if o.url %}<a href="{{ o.url }}" target="_blank" rel="noopener">open ↗</a>{% endif %}
     {% if o.status != 'saved' %}<form method="post" action="/offers/{{ o.id }}/status"><input type="hidden" name="status" value="saved"><button>save</button></form>{% endif %}

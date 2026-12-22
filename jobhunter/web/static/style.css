@@ -22,6 +22,7 @@ th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line);
 th { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); background:#fafbfc; }
 td.score { font-weight:700; font-size:18px; width:60px; } td.score small { display:block; font-weight:400; font-size:11px; color:var(--muted); }
 .title { font-weight:600; } .sub { color:var(--muted); font-size:13px; } .summary { font-size:13px; margin-top:3px; }
+td.portal { max-width:190px; font-size:13px; overflow-wrap:anywhere; }
 .row-actions { white-space:nowrap; } .row-actions form, form.inline { display:inline; }
 .row-actions button { padding:2px 8px; font-size:13px; }
 tr.expired { opacity:.55; } tr.st-saved td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
