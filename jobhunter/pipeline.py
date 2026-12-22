@@ -18,6 +18,12 @@ from .text import fingerprint, sha
 
 POSTED_RANK = {"source": 4, "text": 3, "ai": 3, "last-modified": 2, "first-seen": 1, None: 0}
 
+# Points in an offer's final score. The Rules page shows these too.
+AI_WEIGHT, RULE_WEIGHT, RULE_SCORE_CAP = 7, 3, 16
+LEVEL_POINTS = {"junior": 10, "mid": -5, "senior": -15}
+AGE_POINTS = {"fresh": 10, "recent": 5, "aging": 0, "old": -10, "unknown": 0}
+OWN_SITE_POINTS, NEARBY_POINTS, NEARBY_KM, CLOSED_POINTS = 5, 5, 30, -50
+
 
 class Scanner:
     def __init__(self, cfg: dict, db: DB, judge=None, fetcher: Fetcher | None = None,
@@ -246,16 +252,16 @@ def _visible(html: str) -> str:
 def compute_score(r, own_site_only: int, ref: datetime) -> float:
     """0-100ish. AI relevance when we have it, rule score otherwise, plus fit and freshness."""
     if r["relevance"] is not None:
-        score = r["relevance"] * 7.0
+        score = float(r["relevance"] * AI_WEIGHT)
     else:
-        score = min(r["rule_score"] or 0, 16) * 3.0
-    score += {"junior": 10, "mid": -5, "senior": -15}.get(r["level"], 0)
+        score = float(min(r["rule_score"] or 0, RULE_SCORE_CAP) * RULE_WEIGHT)
+    score += LEVEL_POINTS.get(r["level"], 0)
     days = fr.age_days(from_iso(r["posted_at"]), ref)
-    score += {"fresh": 10, "recent": 5, "aging": 0, "old": -10, "unknown": 0}[fr.label(days)]
+    score += AGE_POINTS[fr.label(days)]
     if own_site_only:
-        score += 5
-    if r["work_mode"] == "remote" or (r["distance_km"] is not None and r["distance_km"] <= 30):
-        score += 5
+        score += OWN_SITE_POINTS
+    if r["work_mode"] == "remote" or (r["distance_km"] is not None and r["distance_km"] <= NEARBY_KM):
+        score += NEARBY_POINTS
     if r["expired"]:
-        score -= 50
+        score += CLOSED_POINTS
     return round(score, 1)

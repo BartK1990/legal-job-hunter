@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Rules{% endblock %}
+{% macro chips(words) %}<span class="words">{% for w in words %}<span class="badge">{{ w }}</span>{% endfor %}</span>{% endmacro %}
+{% macro pts(n) %}{{ '%+d' % n }}{% endmacro %}
+{% block body %}
+<h1>Search rules</h1>
+<p class="sub">What decides which offers you see. Read only: the area, profile, keywords, web searches and AI limits come from <code>{{ cfg._path }}</code> (edit it and restart); the rest is built into the app.</p>
+
+<section class="card">
+  <h3>1. Free rules (every offer)</h3>
+  <p><b>Area:</b> within {{ cfg.radius_km }} km of {{ cfg.home.name }}{% if cfg.accept_remote %}, or fully remote from anywhere{% else %}; remote offers must be in the area too{% endif %}. An offer whose place is unknown is kept.</p>
+  <p><b>Counts as legal</b> when the title has a legal role or field word, or when the description alone has at least 3 such words. Words from {{ weak_fields|sort|join(', ') }} don't count in the description alone, because ordinary job ads use them too.</p>
+  <p><b>Dropped:</b> not legal, an excluded word in the title, or fewer than {{ cfg.rules.min_rule_score }} rule point(s). Sources marked <code>assume_legal</code> only need to avoid the excluded words.</p>
+  <p><b>Rule points:</b> role word in the title {{ pts(points.ROLE_IN_TITLE) }}, field word in the title {{ pts(points.FIELD_IN_TITLE) }} (up to 2 of each); words in the description +1 (up to 3 role and 2 field words); junior {{ pts(points.JUNIOR_POINTS) }}, senior {{ pts(points.SENIOR_POINTS) }}.</p>
+</section>
+
+<section class="card">
+  <h3>Keywords</h3>
+  <p class="sub">Matched without Polish letters and as word starts: "prawnik" also matches "prawnika".</p>
+  <table>
+    <tbody>
+    <tr><th>Legal roles</th><td>{{ chips(words.roles) }}</td></tr>
+    {% for field, list in fields.items() %}<tr><th>Field: {{ field }}</th><td>{{ chips(list) }}</td></tr>
+    {% endfor %}
+    <tr><th>Junior</th><td>{{ chips(words.junior) }}</td></tr>
+    <tr><th>Senior</th><td>{{ chips(words.senior) }}</td></tr>
+    <tr><th>Excluded titles</th><td>{{ chips(words.exclude) }}</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="card">
+  <h3>2. AI rules (offers that pass step 1)</h3>
+  {% if llm.enabled %}
+  <p>Model <code>{{ llm.model }}</code>, {{ llm.batch_size }} offers per request, at most {{ llm.max_calls_per_scan }} requests per scan, reading the first {{ llm.max_description_chars }} characters of each description. If the AI can't be reached, offers are scored by the free rules only.</p>
+  {% else %}
+  <p class="notice">The AI is turned off in your config, so these instructions are not used in scans.</p>
+  {% endif %}
+  <p>The AI hides new offers that it says are not a job offer, not a legal role, or outside the area. An offer it has already judged is not judged again unless its text changes.</p>
+  <h3>Instructions for judging offers</h3>
+  <pre class="prompt">{{ judge_prompt }}</pre>
+  <h3>Instructions for finding offers on a careers page</h3>
+  <p class="sub">Used only when the page has no job data and no link that looks like a legal job.</p>
+  <pre class="prompt">{{ extract_prompt }}</pre>
+</section>
+
+<section class="card">
+  <h3>3. Final score (the order of your list)</h3>
+  <ul>
+    <li>AI relevance (0–10) × {{ final.AI_WEIGHT }}; without an AI opinion, rule points (up to {{ final.RULE_SCORE_CAP }}) × {{ final.RULE_WEIGHT }}</li>
+    <li>Experience: {% for k, v in final.LEVEL_POINTS.items() %}{{ k }} {{ pts(v) }}{{ ', ' if not loop.last }}{% endfor %}</li>
+    <li>Age: up to 3 days {{ pts(final.AGE_POINTS.fresh) }}, up to 14 days {{ pts(final.AGE_POINTS.recent) }}, up to 30 days {{ pts(final.AGE_POINTS.aging) }}, older {{ pts(final.AGE_POINTS.old) }}</li>
+    <li>Not seen on any job portal {{ pts(final.OWN_SITE_POINTS) }}</li>
+    <li>Remote, or within {{ final.NEARBY_KM }} km {{ pts(final.NEARBY_POINTS) }}</li>
+    <li>Closed {{ pts(final.CLOSED_POINTS) }}</li>
+  </ul>
+</section>
+
+<section class="card">
+  <h3>Web searches</h3>
+  {% for name, list in queries %}
+  <p class="sub">{{ name }}</p>
+  <ul>{% for q in list %}<li>{{ q }}</li>{% endfor %}</ul>
+  {% else %}
+  <p class="sub">No web search source is set up.</p>
+  {% endfor %}
+  <p class="sub">The portals and careers pages that are read are on the <a href="/sources">Sources</a> page.</p>
+  {% if search_prompt %}
+  <h3>Instructions for Claude Code (<code>/find-legal-jobs</code>)</h3>
+  <p class="sub">Used only when you run that command in Claude Code, not by <b>Scan now</b>.</p>
+  <pre class="prompt">{{ search_prompt }}</pre>
+  {% endif %}
+</section>
+{% endblock %}
