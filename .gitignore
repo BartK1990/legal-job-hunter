@@ -5,6 +5,7 @@ venv/
 *.egg-info/
 .pytest_cache/
 # your private data and settings
-data/
+data/*
+!data/.gitkeep
 config.yaml
 .env

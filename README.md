@@ -25,6 +25,36 @@ A daily scan typically costs **well under $0.05**. The *Sources* page shows the 
 
 ## Setup
 
+Run it [with Docker](#with-docker) or [with Python](#with-python). Both keep your data in `data/`, so you can switch later.
+
+### With Docker
+
+You need [Docker Desktop](https://docs.docker.com/get-started/get-docker/), or Docker Engine with the Compose plugin.
+
+```bash
+git clone https://github.com/BartK1990/legal-job-hunter.git
+cd legal-job-hunter
+cp config.example.yaml config.yaml     # Windows: copy config.example.yaml config.yaml
+docker compose up -d --build
+```
+
+Open <http://localhost:8000>. The app starts again with Docker, and only your own computer can reach it.
+
+Edit `config.yaml`. Above all, edit `profile` (who you are, what you want), because the AI scores offers against it. Then run `docker compose restart`.
+
+For the AI step and more sources, copy `.env.example` to `.env`, fill in the keys you have, and run `docker compose up -d --build` again. The AI step takes an API key or a Claude subscription; `.env.example` explains both.
+
+| To | Run |
+|---|---|
+| Update | `git pull`, then `docker compose up -d --build` |
+| See the logs | `docker compose logs -f` |
+| Run any `jobhunter` command | `docker compose exec app jobhunter scan` |
+| Stop (your data stays in `data/`) | `docker compose down` |
+
+Don't run the Python version on the same `data/` folder while the container is running: two copies writing to one database can damage it.
+
+### With Python
+
 You need Python 3.10 or newer.
 
 ```bash
@@ -39,6 +69,8 @@ cp config.example.yaml config.yaml     # Windows: copy config.example.yaml confi
 Edit `config.yaml`. Above all, edit `profile` (who you are, what you want), because the AI scores offers against it.
 
 ### AI access (optional, recommended)
+
+With Docker, set this up in `.env` instead (see [above](#with-docker)).
 
 There are two ways, and you only need one. The app uses the API if you have a key, and otherwise Claude Code if it is installed (`llm.provider` in `config.yaml` forces one).
 
@@ -65,6 +97,8 @@ Sources without a key are skipped, and the log says so.
 
 ## Use
 
+With Docker the app is already running. With Python, start it:
+
 ```bash
 jobhunter serve        # opens http://127.0.0.1:8000 in your browser
 ```
@@ -88,6 +122,7 @@ Run `jobhunter scan` once a day. To do that automatically:
 
 - **Windows**: in Task Scheduler, create a task that runs `C:\path\to\legal-job-hunter\.venv\Scripts\jobhunter.exe scan`, with *Start in* set to the project folder.
 - **macOS/Linux** (cron): `0 7 * * * cd /path/to/legal-job-hunter && .venv/bin/jobhunter scan >> data/scan.log 2>&1`
+- **Docker**: schedule `docker compose exec -T app jobhunter scan` in the same way, started in the project folder.
 
 Other commands are `jobhunter check` (marks closed offers), `jobhunter sources` (lists sources) and `jobhunter scan --only pracuj` (runs one source).
 
@@ -105,7 +140,7 @@ Another job portal's search results page also works as a source: paste its addre
 
 - The app follows each site's `robots.txt` and waits between requests to the same site. Some portals block automated readers (LinkedIn, Indeed); the app doesn't try to get around that. Add those offers by hand with *Add an offer by hand*.
 - Sites change their layout. If a source stops finding offers, the *Sources* page shows its last result and error.
-- Your data stays on your computer, in `data/jobs.sqlite3`. Back up that file to keep your application history.
+- Your data stays on your computer, in `data/jobs.sqlite3`. Back up that file, with the app stopped, to keep your application history.
 
 ## Development
 
