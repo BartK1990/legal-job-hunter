@@ -1,3 +1,5 @@
+import pytest
+
 from jobhunter.geo import Geo, find_known_towns
 from jobhunter.rules import Rules
 from jobhunter.text import fingerprint, fold, html_to_text, normalize_title
@@ -26,6 +28,30 @@ def test_rules_recognise_legal_and_trending_roles(cfg):
     assert r.judge("Senior Legal Counsel").level == "senior"
     assert not r.judge("Kierowca kat. B").legal
     assert not r.judge("Programista Python", "Znajomość prawa jazdy").legal
+
+
+@pytest.mark.parametrize("title, description", [
+    ("Lakiernik (M/K) / Umowa o pracę", "Umowa o pracę, prywatna opieka prawna."),
+    ("Przedstawiciel handlowy - umowa zlecenie / kontrakt B2B", ""),
+    ("Sprzątanie biur - Komorniki", "Praca w Komornikach."),
+    ("Pracownik ochrony", "Klauzula RODO: IOD, ochrony danych osobowych. Dział prawny. Umowy, urząd."),
+    ("Księgowa", "Podatki, umowy z klientami, kontakt z urzędami, RODO, kancelaria podatkowa."),
+])
+def test_rules_ignore_everyday_legal_words(cfg, title, description):
+    assert not Rules(cfg).judge(title, description).legal
+
+
+@pytest.mark.parametrize("title, description", [
+    ("Specjalista ds. umów", ""),
+    ("Asystent komornika", ""),
+    ("Specjalista ds. ochrony danych osobowych", ""),
+    ("Anti Money Laundering", ""),
+    ("Prawnik - umowa o pracę", ""),
+    ("Ekspert ds. imigracyjnych", "Kancelaria szuka osoby do działu prawnego (legal)."),
+    ("Analyst", "AML and KYC checks in the compliance team."),
+])
+def test_rules_keep_legal_work(cfg, title, description):
+    assert Rules(cfg).judge(title, description).legal
 
 
 def test_rules_work_mode(cfg):
