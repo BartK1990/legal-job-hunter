@@ -22,7 +22,7 @@ from .freshness import now
 from .geo import Geo, find_known_towns
 from .rules import Rules
 from .sources import Context, detect
-from .sources.feeds import brave_key, brave_results
+from .sources.feeds import brave_key, brave_page
 from .sources.imported import PORTALS
 from .sources.page import page_links, page_title
 from .text import clip, fold, html_to_text
@@ -34,6 +34,7 @@ _NOT_AN_ID = {"embed", "www", "api", "app", "careers", "jobs", "support", "help"
 SHARED_HOSTS = ("traffit.com", "erecruiter.pl", "teamtailor.com", "personio.de", "personio.com",
                 "bamboohr.com", "myworkdayjobs.com", "breezy.hr", "elevato.net", "hrlink.pl", "gov.pl")
 _SECOND_LEVEL = {"com", "co", "org", "net", "edu", "waw", "wroclaw", "opole", "info", "biz"}
+POSITIONS = "discovery_positions"  # the setting that remembers how far each web search got
 RECHECK_DAYS = 30  # a site without a careers page is looked at again after this long
 
 _CAREER_WORDS = (r"kariera|careers?|jobs?|praca|oferty[ -]pracy|rekrutacja|dolacz[ -]do[ -](nas|zespolu)|"
@@ -266,10 +267,20 @@ class Discovery:
             self.log("Web search skipped: set BRAVE_API_KEY, or run /find-legal-companies in Claude Code")
             return
         ctx = Context(cfg=self.cfg, fetcher=self.fetcher, rules=self.rules, log=self.log)
-        for query in self.opts.get("queries") or []:
-            self.log(f"Searching: {query}")
+        # Where each query stands: the next result page to read, and when it last had its turn.
+        # The one that has waited longest goes first, so over several runs all of them get deeper.
+        queries = list(dict.fromkeys(self.opts.get("queries") or []))
+        saved = self.db.get_setting(POSITIONS) or {}
+        state = {q: saved.get(q) or {"page": 0, "turn": 0} for q in queries}
+        turn = max((s["turn"] for s in state.values()), default=0)
+        for _ in range(int(self.opts.get("max_searches", 16))):
+            if not queries:
+                break
+            query = min(queries, key=lambda q: state[q]["turn"])
+            page_no = state[query]["page"]
+            self.log(f"Searching: {query}" + (f" (page {page_no + 1})" if page_no else ""))
             try:
-                results = brave_results(ctx, query)
+                results, more = brave_page(ctx, query, page_no)
             except (httpx.HTTPError, RuntimeError, ValueError) as exc:
                 self.log(f"  ! web search failed: {exc}")
                 return
@@ -279,6 +290,12 @@ class Discovery:
                 if self.rules.page_looks_legal(snippet):
                     yield dict(url=res.get("url", ""), reason=f"Web search: {title}", found_via="search",
                                need_nearby=snippet)
+            # Not reached when the run stops in the middle of a page: the next run reads that page again.
+            turn += 1
+            state[query] = {"page": page_no + 1 if more else 0, "turn": turn}
+            self.db.set_setting(POSITIONS, state)
+            if not more:
+                queries.remove(query)  # read to the end; the next run starts it over, for new results
 
     def run(self) -> dict:
         """Look for new employers. Stops after `max_sites` websites, so a run stays short."""

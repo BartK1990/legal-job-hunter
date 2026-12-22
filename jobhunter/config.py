@@ -43,6 +43,7 @@ DEFAULTS: dict[str, Any] = {
     "keywords": {"roles": [], "trending": [], "junior": [], "senior": [], "exclude": []},
     "discovery": {
         "max_sites": 40,
+        "max_searches": 16,
         "skip_domains": [
             "wikipedia.org",
             "youtube.com",
@@ -63,6 +64,14 @@ DEFAULTS: dict[str, Any] = {
             "compliance AML Wrocław careers",
             "dział prawny Wrocław kariera",
             "ochrona danych osobowych RODO firma Wrocław kariera",
+            "kancelaria prawna Brzeg Oława Oleśnica",
+            "kancelaria radców prawnych Opole praca",
+            "kancelaria prawna Legnica kariera",
+            "kancelaria prawna Świdnica Wałbrzych praca",
+            "kancelaria podatkowa Wrocław kariera",
+            "kancelaria prawo IT własność intelektualna Wrocław",
+            "shared services center Wrocław legal compliance careers",
+            "contract management legal operations Wrocław careers",
         ],
     },
     "sources": [],
