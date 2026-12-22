@@ -51,3 +51,64 @@ details.manual { margin-top:20px; } details.manual summary { cursor:pointer; col
 #suggested { scroll-margin-top:70px; }
 pre.prompt { background:#fafbfc; border:1px solid var(--line); border-radius:6px; padding:12px; margin:0 0 12px; white-space:pre-wrap; overflow-wrap:anywhere; font-size:13px; }
 .words .badge { white-space:normal; margin-bottom:4px; }
+.filter-toggle, .filter-toggle-label { display:none; }
+
+/* Phones. Everything below applies only to narrow screens; the computer layout is all above. */
+@media (max-width: 700px) {
+  body { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+  main { padding:12px 12px 40px; }
+  h1 { font-size:20px; overflow-wrap:anywhere; }
+  .sub, .card, td, li { overflow-wrap:anywhere; }
+  .card { padding:12px; }
+  #suggested { scroll-margin-top:12px; }
+
+  /* 16px text stops iPhones from zooming in on a tapped field; 40px is a comfortable size to tap */
+  button, .button, input, select, textarea { font-size:16px; min-height:40px; }
+  input[type=checkbox] { min-height:0; width:18px; height:18px; vertical-align:-3px; }
+  button.link { padding:0 8px; }
+
+  header.top { position:static; padding:10px 12px 8px; gap:4px; }
+  .brand { width:100%; }
+  nav { flex:1 0 100%; flex-wrap:wrap; justify-content:space-between; gap:0 6px; }
+  nav a { padding:9px 0; }
+  .actions { width:100%; } .actions form { flex:1 1 auto; } .actions button { width:100%; }
+
+  form.filters { display:grid; grid-template-columns:1fr minmax(110px, auto); }
+  .filters > input, .filters > select { width:100%; min-width:0; grid-column:1 / -1; }
+  .filters > input[name=q] { grid-column:1; }
+  .filters label { grid-column:1 / -1; padding:4px 0; }
+  .filters > button { grid-column:1 / -1; }
+  .filters a { padding:8px 10px; }
+  .filters > .filter-toggle { display:block; position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+  .filters > .filter-toggle-label { display:block; grid-column:2; padding:8px 12px; text-align:center; background:#fff; border:1px solid var(--line); border-radius:6px; cursor:pointer; }
+  .filter-toggle-label::after { content:" ▾"; } .filter-toggle:checked + .filter-toggle-label::after { content:" ▴"; }
+  .filter-toggle:focus-visible + .filter-toggle-label { outline:2px solid var(--accent); }
+  .filter-toggle:not(:checked) ~ :not(.filter-toggle-label) { display:none; }
+
+  form.stack + h3 { margin-top:18px; }
+  .grid { grid-template-columns:1fr; } .grid > * { width:100%; min-width:0; }
+  .desc { max-height:none; overflow-wrap:anywhere; }
+  pre#log { padding:12px; overflow-wrap:anywhere; }
+
+  /* Tables turn into a list of cards, one per row */
+  table, tbody, tr, td { display:block; }
+  thead { display:none; }
+  table { border:0; background:none; border-radius:0; overflow:visible; }
+  tr { background:#fff; border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin-bottom:10px; }
+  td { border:0; padding:3px 0; }
+  td:empty { display:none; }
+  td[data-label]::before { content:attr(data-label) ": "; color:var(--muted); font-size:13px; }
+  td.main { font-weight:600; } td.main .sub { font-weight:400; }
+  tbody th { display:block; border:0; background:none; padding:0 0 6px; }
+  form.row > input:not([type=hidden]), form.row > select { flex:1 1 130px; min-width:0; }
+
+  .offers tr { display:grid; grid-template-columns:48px 1fr auto; column-gap:8px; }
+  .offers td.score { grid-row:1 / span 3; width:auto; }
+  .offers td:nth-child(2) { grid-column:2 / -1; }
+  .offers td.where { grid-column:2; } .offers td.age { grid-column:3; }
+  .offers td.portal { grid-column:2 / -1; max-width:none; } .offers td.portal > div { display:inline-block; margin-right:10px; }
+  .offers td.row-actions { grid-column:1 / -1; display:flex; gap:8px; margin-top:6px; }
+  .row-actions > * { flex:1; } .row-actions button { width:100%; font-size:15px; }
+  .row-actions > a { display:flex; align-items:center; justify-content:center; border:1px solid var(--line); border-radius:6px; }
+  tr.st-saved { box-shadow:inset 3px 0 0 var(--accent); } tr.st-saved td:first-child { box-shadow:none; }
+}

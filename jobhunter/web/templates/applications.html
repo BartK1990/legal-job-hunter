@@ -14,10 +14,10 @@
 {% for a in rows %}
 {% set due = a.follow_up_at and a.follow_up_at <= today and a.status in ('sent', 'no answer') %}
 <tr class="{{ 'due' if due }}">
-  <td>{{ a.sent_at or '—' }}</td>
-  <td>{% if a.offer_id %}<a href="/offers/{{ a.offer_id }}">{{ a.title }}</a>{% else %}{{ a.title }}{% endif %}
+  <td data-label="Sent">{{ a.sent_at or '—' }}</td>
+  <td class="main">{% if a.offer_id %}<a href="/offers/{{ a.offer_id }}">{{ a.title }}</a>{% else %}{{ a.title }}{% endif %}
     <div class="sub">{{ a.company }}{% if a.url %} · <a href="{{ a.url }}" target="_blank" rel="noopener">link ↗</a>{% endif %}{% if a.channel %} · {{ a.channel }}{% endif %}{% if a.contact %} · {{ a.contact }}{% endif %}</div></td>
-  <td>{{ a.cv_version }}</td>
+  <td data-label="CV">{{ a.cv_version }}</td>
   <td>
     <form method="post" action="/applications/{{ a.id }}" class="row">
       <input type="hidden" name="sent_at" value="{{ a.sent_at or '' }}">

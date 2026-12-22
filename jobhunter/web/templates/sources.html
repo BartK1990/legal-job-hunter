@@ -10,10 +10,10 @@
 {% for s in sources %}
 {% set r = runs.get(s.name) %}
 <tr>
-  <td>{{ s.name }}<div class="sub">{{ s.params.get('url') or s.params.get('company_id') or s.params.get('board') or (s.params.get('queries') or [])|join(' · ') or s.params.get('what') or '' }}</div></td>
-  <td>{{ s.type }}</td>
-  <td>{{ s.kind }}</td>
-  <td>{% if r %}{{ short_date(r.at) }}: found {{ r.found }}, kept {{ r.kept }}{% if r.error %}<div class="err">{{ r.error[:200] }}</div>{% endif %}{% else %}—{% endif %}</td>
+  <td class="main">{{ s.name }}<div class="sub">{{ s.params.get('url') or s.params.get('company_id') or s.params.get('board') or (s.params.get('queries') or [])|join(' · ') or s.params.get('what') or '' }}</div></td>
+  <td data-label="Type">{{ s.type }}</td>
+  <td data-label="Kind">{{ s.kind }}</td>
+  <td data-label="Last run">{% if r %}{{ short_date(r.at) }}: found {{ r.found }}, kept {{ r.kept }}{% if r.error %}<div class="err">{{ r.error[:200] }}</div>{% endif %}{% else %}—{% endif %}</td>
 </tr>
 {% endfor %}
 </tbody>
@@ -29,8 +29,8 @@
   {% for s in suggestions %}
   {% set p = json.loads(s.params) %}
   <tr>
-    <td><b>{{ s.company }}</b><div class="sub">{% if p.get('url') %}<a href="{{ p.url }}" target="_blank" rel="noopener noreferrer">{{ p.url }}</a>{% else %}{{ s.type }}: {{ p.get('board') or p.get('company_id') }}{% endif %}</div></td>
-    <td>{{ s.reason }}</td>
+    <td class="main"><b>{{ s.company }}</b><div class="sub">{% if p.get('url') %}<a href="{{ p.url }}" target="_blank" rel="noopener noreferrer">{{ p.url }}</a>{% else %}{{ s.type }}: {{ p.get('board') or p.get('company_id') }}{% endif %}</div></td>
+    <td data-label="Why">{{ s.reason }}</td>
     <td>
       <form method="post" action="/suggestions/{{ s.id }}/add" class="row">
         <input name="company" value="{{ s.company }}" aria-label="Company name">
