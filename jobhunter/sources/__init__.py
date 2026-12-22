@@ -8,13 +8,14 @@ import re
 from .ats import Greenhouse, Lever, Recruitee, SmartRecruiters, Workable
 from .base import Context, Source
 from .feeds import AdzunaSource, BraveSearchSource, RssSource
+from .linkedin_mail import LinkedInMailSource
 from .page import PageSource
 from .portals import OlxSource, PracujSource, is_olx_search, is_pracuj_search
 
 TYPES: dict[str, type[Source]] = {
     cls.type: cls
     for cls in (PageSource, PracujSource, OlxSource, RssSource, AdzunaSource, BraveSearchSource,
-                Greenhouse, Lever, Recruitee, SmartRecruiters, Workable)
+                LinkedInMailSource, Greenhouse, Lever, Recruitee, SmartRecruiters, Workable)
 }
 
 __all__ = ["Context", "Source", "TYPES", "build_sources", "detect"]

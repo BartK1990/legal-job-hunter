@@ -68,6 +68,9 @@ class Fetcher:
 
     def get(self, url: str, params: dict | None = None, headers: dict | None = None,
             check_robots: bool = True) -> Page:
+        host = (urlsplit(url).hostname or "").lower()
+        if host == "linkedin.com" or host.endswith(".linkedin.com"):
+            raise Blocked("LinkedIn does not allow automated reading")  # whatever respect_robots says
         if check_robots and not self._allowed(url):
             raise Blocked(f"robots.txt disallows {url}")
         self._wait(urlsplit(url).netloc)
