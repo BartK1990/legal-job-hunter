@@ -11,13 +11,27 @@ from ..text import html_to_text
 from .base import Context, Source
 from .page import clean_url, offer_from_detail
 
-PORTALS = ("pracuj.pl", "olx.pl", "linkedin.com", "indeed.com", "adzuna.pl", "jooble.org", "gowork.pl",
-           "praca.pl", "rocketjobs.pl", "justjoin.it", "nofluffjobs.com", "aplikuj.pl", "glassdoor.com")
+# Job portals by domain, with the name shown in the app.
+PORTALS = {
+    "pracuj.pl": "Pracuj.pl", "olx.pl": "OLX", "linkedin.com": "LinkedIn", "indeed.com": "Indeed",
+    "adzuna.pl": "Adzuna", "jooble.org": "Jooble", "gowork.pl": "GoWork", "praca.pl": "Praca.pl",
+    "rocketjobs.pl": "RocketJobs", "justjoin.it": "Just Join IT", "nofluffjobs.com": "No Fluff Jobs",
+    "aplikuj.pl": "Aplikuj.pl", "glassdoor.com": "Glassdoor",
+}
+
+
+def _portal(host: str) -> str | None:
+    return next((name for p, name in PORTALS.items() if host == p or host.endswith("." + p)), None)
+
+
+def site_name(url: str | None) -> str:
+    """The portal an offer link leads to, or the website's domain when it isn't a known portal."""
+    host = (urlsplit(url or "").hostname or "").lower()
+    return _portal(host) or host.removeprefix("www.")
 
 
 def _kind(url: str, given: str) -> str:
-    host = (urlsplit(url).hostname or "").lower()
-    if any(host == p or host.endswith("." + p) for p in PORTALS):
+    if _portal((urlsplit(url).hostname or "").lower()):
         return "portal"
     return given if given in ("portal", "company", "search") else "search"
 

@@ -114,3 +114,22 @@ def test_rules_page_with_ai_off_and_flat_field_list(cfg, db):
     page = c.get("/rules").text
     assert "turned off" in page and "kosmos" in page
     assert "the AI is off" in c.get("/").text
+
+
+def test_offer_list_names_the_portals(cfg, db):
+    oid = seed(db)
+    c = make_client(cfg, db)
+    assert ">x</a>" in c.get("/").text  # no sightings: the offer's own link
+    db.add_sighting(oid, "pracuj.pl: prawnik, remote", "portal", "https://www.pracuj.pl/praca/a,oferta,1")
+    db.add_sighting(oid, "pracuj.pl: compliance", "portal", "https://www.pracuj.pl/praca/a,oferta,2")
+    db.add_sighting(oid, "LinkedIn job alerts", "portal", "https://pl.linkedin.com/jobs/view/1")
+    db.add_sighting(oid, "Web", "search", "https://www.nowak-kancelaria.pl/kariera")
+    page = c.get("/").text
+    assert page.count(">Pracuj.pl</a>") == 1 and 'href="https://www.pracuj.pl/praca/a,oferta,1"' in page
+    assert ">LinkedIn</a>" in page and ">nowak-kancelaria.pl</a>" in page
+
+
+def test_offer_added_by_hand_without_link(cfg, db):
+    c = make_client(cfg, db)
+    c.post("/offers/manual", data={"title": "Asystent prawny"})
+    assert "added by hand" in c.get("/").text
