@@ -1,0 +1,6 @@
+# only what the image needs; keeps private data, settings and keys out of it
+*
+!pyproject.toml
+!config.example.yaml
+!jobhunter
+**/__pycache__
